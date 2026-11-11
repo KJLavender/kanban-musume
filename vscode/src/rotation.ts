@@ -18,5 +18,6 @@ export const HELLO: Record<string, string> = {
   deepseek: "主人,換我來服侍你了!",
   flandre: "姊姊說換我陪你玩!",
   remilia: "接下來由紅魔館的主人陪你。",
+  miku: "初音ミク,上場囉!",
 };
 export const helloFor = (id: string) => HELLO[id.replace(/-.*$/, "")] ?? "換我來陪你了~";

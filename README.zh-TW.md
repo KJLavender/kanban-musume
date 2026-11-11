@@ -139,7 +139,7 @@ python scripts/pets/import_sheet.py scripts/pets/sheets/flandre-main.jpg flandre
 
 選單的「外表」可以換寵物的樣子。共有三種:
 
-1. 內建外表:ヒカリ、ノゾミ、DeepSeek娘、芙蘭朵露、蕾米莉亞,以及五種顏色的程式小雞(小黃雞、雪白鴨、薄荷史萊姆、櫻花雞、夜貓)。小雞有手繪的道具,例如書、鍵盤、榔頭。
+1. 內建外表:ヒカリ、ノゾミ、DeepSeek娘、芙蘭朵露、蕾米莉亞、初音ミク,以及五種顏色的程式小雞(小黃雞、雪白鴨、薄荷史萊姆、櫻花雞、夜貓)。小雞有手繪的道具,例如書、鍵盤、榔頭。
 2. 你自己的圖片。在 `~/.acp-pet/skins/` 建一個資料夾,每個動作放一張圖。支援 PNG、GIF(動畫也可以)、WebP、JPG。只有 `idle` 是必要的,缺少的動作會自動換用別的動作:
 
    ```
@@ -177,7 +177,7 @@ code --extensionDevelopmentPath="$PWD/vscode"
 
 這會另外開一個載入了擴充套件的 VS Code 視窗。`npm run vscode:package` 會打包出 `.vsix`(Windows PowerShell 如果因為「已停用指令碼執行」擋掉 `npm`,改打 `npm.cmd`)。設定(搜尋 `acpPet`):
 
-- `acpPet.characters`:輪流上場的角色,照順序。預設是 `deepseek`、`flandre`、`remilia`、`hikari-art`、`nozomi-art`。沒安裝的會自動跳過。
+- `acpPet.characters`:輪流上場的角色,照順序。預設是 `deepseek`、`flandre`、`remilia`、`hikari-art`、`nozomi-art`、`miku`。沒安裝的會自動跳過。
 - `acpPet.rotateMinutes`:幾分鐘換一次。`0` 代表不換。
 - `acpPet.agent`:跑任務的 acpx agent,預設 `claude`。改了之後要重新載入視窗。
 - `acpPet.reactToEditor`:關掉對你自己編輯動作的反應。
@@ -193,7 +193,7 @@ code --extensionDevelopmentPath="$PWD/vscode"
 - 10 分鐘沒碰鍵盤滑鼠她會睡著,你回來就會醒。偶爾會自言自語。
 - 每隔幾分鐘(`acpPet.rotateMinutes`)換下一個角色,背景也跟著換。
 
-只會用圖片角色:內附的 DeepSeek娘、芙蘭朵露、蕾米莉亞、ヒカリ、ノゾミ(`hikari-art`、`nozomi-art`),以及你放進 `~/.acp-pet/skins` 的圖片資料夾。內附的角色都附有背景圖,放在 `pets/<id>/background.png`。想換成自己的,放一張 `~/.acp-pet/backgrounds/<id>.png`(或 `.webp`、`.jpg`),會優先使用。請用去背、背景透明的圖,跟 doki-theme 一樣;`python scripts/pets/cut_background.py art.jpg deepseek` 可以把純白的底去掉(黑底加 `--backdrop black`,兩種都有用 `both`)。沒有純色底的完整場景圖,用 `--backdrop none --feather 0.15` 讓四邊淡出,不會變成一個方框;人物被圖片下緣切到的話加 `--no-bottom`,避免下緣淺色的皮膚被當成背景去掉。`acpPet.editor.backgroundOpacity` 調背景的明顯程度(預設 0.12,0 就是不顯示),`acpPet.editor.height` 調角色大小。
+只會用圖片角色:內附的 DeepSeek娘、芙蘭朵露、蕾米莉亞、ヒカリ、ノゾミ(`hikari-art`、`nozomi-art`)、初音ミク(`miku`),以及你放進 `~/.acp-pet/skins` 的圖片資料夾。內附的角色都附有背景圖,放在 `pets/<id>/background.png`。想換成自己的,放一張 `~/.acp-pet/backgrounds/<id>.png`(或 `.webp`、`.jpg`),會優先使用。請用去背、背景透明的圖,跟 doki-theme 一樣;`python scripts/pets/cut_background.py art.jpg deepseek` 可以把純白的底去掉(黑底加 `--backdrop black`,兩種都有用 `both`)。沒有純色底的完整場景圖,用 `--backdrop none --feather 0.15` 讓四邊淡出,不會變成一個方框;人物被圖片下緣切到的話加 `--no-bottom`,避免下緣淺色的皮膚被當成背景去掉。`acpPet.editor.backgroundOpacity` 調背景的明顯程度(預設 0.12,0 就是不顯示),`acpPet.editor.height` 調角色大小。
 
 做法是改 VS Code 自己的一個檔案(`workbench.html`):加一行 script 和旁邊一個放圖片的資料夾,並更新 `product.json` 裡這個檔案的檢查碼,這樣 VS Code 就不會說安裝已損毀。VS Code 更新後這個修改會消失,擴充套件會發現並問你要不要放回去。想還原,請在解除安裝擴充套件之前執行「Kanban Musume: 把角色從編輯器移除」。
 

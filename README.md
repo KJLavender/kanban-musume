@@ -139,7 +139,7 @@ The app asks Windows every 3 seconds whether something full-screen owns the disp
 
 The 外表 menu switches a pet's appearance. There are three kinds:
 
-1. Built-in looks: Hikari and Nozomi, DeepSeek-tan, Flandre and Remilia, plus the code-drawn chick in five colors (chick, snow, mint, sakura, night). The chicks come with hand-drawn props such as a book, keyboard and hammer.
+1. Built-in looks: Hikari and Nozomi, DeepSeek-tan, Flandre and Remilia, Hatsune Miku, plus the code-drawn chick in five colors (chick, snow, mint, sakura, night). The chicks come with hand-drawn props such as a book, keyboard and hammer.
 2. Your own pictures. Make a folder in `~/.acp-pet/skins/` with one image per pose. PNG, GIF (animated is fine), WebP and JPG all work. Only `idle` is required. Missing poses fall back to another pose:
 
    ```
@@ -177,7 +177,7 @@ code --extensionDevelopmentPath="$PWD/vscode"
 
 That opens a second VS Code window with the extension loaded. `npm run vscode:package` builds the `.vsix` (in Windows PowerShell, type `npm.cmd` if `npm` is blocked by the script execution policy). Settings (search for `acpPet`):
 
-- `acpPet.characters`: which characters take turns, in order. Default: `deepseek`, `flandre`, `remilia`, `hikari-art`, `nozomi-art`. Ones that aren't installed are skipped.
+- `acpPet.characters`: which characters take turns, in order. Default: `deepseek`, `flandre`, `remilia`, `hikari-art`, `nozomi-art`, `miku`. Ones that aren't installed are skipped.
 - `acpPet.rotateMinutes`: minutes between switches. `0` keeps the current character.
 - `acpPet.agent`: the acpx agent for tasks, `claude` by default. After changing it, reload the window.
 - `acpPet.reactToEditor`: turn off the reactions to your own editing.
@@ -193,7 +193,7 @@ Like [doki-theme](https://github.com/doki-theme/doki-theme-vscode), the extensio
 - She falls asleep after 10 minutes without keyboard or mouse, and wakes up when you come back. Now and then she mumbles to herself.
 - Every few minutes (`acpPet.rotateMinutes`) the next character takes over, and the background changes with her.
 
-Only picture characters are used: the bundled DeepSeek-tan, Flandre, Remilia, Hikari and Nozomi (`hikari-art`, `nozomi-art`), plus any picture folders you add to `~/.acp-pet/skins`. Each bundled character comes with a background in `pets/<id>/background.png`. To use your own, put `~/.acp-pet/backgrounds/<id>.png` (or `.webp`, `.jpg`); it wins over the bundled one. Use a cut-out with a transparent background, like doki-theme's; `python scripts/pets/cut_background.py art.jpg deepseek` removes a plain white backdrop (`--backdrop black` for black, `both` for both). For a full scene with no plain backdrop, use `--backdrop none --feather 0.15` so its edges fade out instead of ending in a box; if the figure runs off the bottom of the picture, add `--no-bottom` so pale skin there isn't taken for backdrop. `acpPet.editor.backgroundOpacity` sets how strongly the background shows (default 0.12, 0 hides it) and `acpPet.editor.height` sets her size.
+Only picture characters are used: the bundled DeepSeek-tan, Flandre, Remilia, Hikari, Nozomi (`hikari-art`, `nozomi-art`) and Hatsune Miku (`miku`), plus any picture folders you add to `~/.acp-pet/skins`. Each bundled character comes with a background in `pets/<id>/background.png`. To use your own, put `~/.acp-pet/backgrounds/<id>.png` (or `.webp`, `.jpg`); it wins over the bundled one. Use a cut-out with a transparent background, like doki-theme's; `python scripts/pets/cut_background.py art.jpg deepseek` removes a plain white backdrop (`--backdrop black` for black, `both` for both). For a full scene with no plain backdrop, use `--backdrop none --feather 0.15` so its edges fade out instead of ending in a box; if the figure runs off the bottom of the picture, add `--no-bottom` so pale skin there isn't taken for backdrop. `acpPet.editor.backgroundOpacity` sets how strongly the background shows (default 0.12, 0 hides it) and `acpPet.editor.height` sets her size.
 
 This works by changing one of VS Code's own files (`workbench.html`): it adds one script line and a folder of pictures next to it, and updates the file's checksum in `product.json` so VS Code doesn't report a corrupt install. After a VS Code update the change is gone; the extension notices and offers to put it back. To undo it, run "Kanban Musume: 把角色從編輯器移除" before uninstalling the extension.
 

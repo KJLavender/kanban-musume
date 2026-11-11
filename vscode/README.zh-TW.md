@@ -17,7 +17,7 @@
 - 可以把她拖到任何地方,她會記住位置。在她身上按右鍵換下一個角色。
 - 10 分鐘沒碰鍵盤滑鼠她會睡著,你回來就會醒。偶爾會自言自語。
 
-角色:DeepSeek娘、芙蘭朵露和蕾米莉亞(東方 Project)、ヒカリ和ノゾミ(蔚藍檔案)。每個都附有自己的背景圖;想換成自己的,放一張 `~/.acp-pet/backgrounds/<id>.png`。這些是 AI 產生的同人圖,僅限非商業使用,詳見 ASSETS-LICENSE.md。
+角色:DeepSeek娘、芙蘭朵露和蕾米莉亞(東方 Project)、ヒカリ和ノゾミ(蔚藍檔案)、初音ミク。每個都附有自己的背景圖;想換成自己的,放一張 `~/.acp-pet/backgrounds/<id>.png`。這些是 AI 產生的同人圖,僅限非商業使用,詳見 ASSETS-LICENSE.md。
 
 ## 丟任務給 coding agent(選用)
 

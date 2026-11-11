@@ -2,7 +2,7 @@
   "name": "kanban-musume-vscode",
   "displayName": "Kanban Musume",
   "description": "Anime characters living in your editor: a mascot that walks along VS Code's edge over a faded illustration, reacts to your typing and clicks, takes turns with the others, and acts out your coding agent's work.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "KJLavender",
   "license": "MIT",
   "repository": {
@@ -78,9 +78,10 @@
             "flandre",
             "remilia",
             "hikari-art",
-            "nozomi-art"
+            "nozomi-art",
+            "miku"
           ],
-          "description": "Characters that take turns, in order. Bundled: deepseek, flandre, remilia, hikari-art, nozomi-art. Picture folders you add to ~/.acp-pet/skins work too; ones that aren't installed are skipped."
+          "description": "Characters that take turns, in order. Bundled: deepseek, flandre, remilia, hikari-art, nozomi-art, miku. Picture folders you add to ~/.acp-pet/skins work too; ones that aren't installed are skipped."
         },
         "acpPet.rotateMinutes": {
           "type": "number",

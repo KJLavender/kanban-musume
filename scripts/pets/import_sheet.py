@@ -89,7 +89,7 @@ def label(mask: np.ndarray) -> tuple[np.ndarray, int]:
     return lab, n
 
 
-def remove_background(rgb: np.ndarray) -> Image.Image:
+def remove_background(rgb: np.ndarray, keep_enclosed: bool = False) -> Image.Image:
     """Flood-fill the white background from the cell edges; enclosed whites
     (gloves, eye highlights, tights) are protected by the line art."""
     h, w, _ = rgb.shape
@@ -115,9 +115,10 @@ def remove_background(rgb: np.ndarray) -> Image.Image:
     # Gaps the line art encloses (between a ponytail and the body, between the
     # legs) never touch the edge. They are near-pure white, while tights,
     # gloves and skin always carry some shading, so only clean white goes.
+    # --keep-enclosed turns this off for characters in plain white clothes.
     lo = rgb.min(axis=2)
     near_white = (lo > 238) & (rgb.max(axis=2) - lo < 18) & ~seen
-    lab, n = label(near_white)
+    lab, n = label(near_white) if not keep_enclosed else (None, 0)
     for i in range(1, n + 1):
         region = lab == i
         if region.sum() >= 60:
@@ -138,7 +139,7 @@ def remove_background(rgb: np.ndarray) -> Image.Image:
     return img
 
 
-def cut_sheet(path: str, grid: str, poses: list[str], scale: float | None, ref_width: int | None) -> dict[str, Image.Image]:
+def cut_sheet(path: str, grid: str, poses: list[str], scale: float | None, ref_width: int | None, keep_enclosed: bool = False) -> dict[str, Image.Image]:
     """Cut one sheet into {pose: cropped RGBA}. "_" in poses skips that cell;
     "ref" cells come back as ref0, ref1... (used for scaling, never saved).
     Extra sheets are first rescaled to the first sheet's width."""
@@ -161,7 +162,7 @@ def cut_sheet(path: str, grid: str, poses: list[str], scale: float | None, ref_w
             pose = f"ref{i}"
         cx, cy = (i % cols) * cw, (i // cols) * ch
         cell = cut_caption(sheet[cy : cy + ch, cx : cx + cw])
-        img = remove_background(cell)
+        img = remove_background(cell, keep_enclosed)
         box = img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
         if not box:
             raise SystemExit(f"{path}: cell {i + 1} ({pose}) came out empty")
@@ -179,17 +180,19 @@ def main() -> None:
                     help="another sheet for the same skin (same layout, any resolution); repeatable")
     ap.add_argument("--name", help="display name shown in the Looks menu")
     ap.add_argument("--out", default=str(Path.home() / ".acp-pet" / "skins"))
+    ap.add_argument("--keep-enclosed", action="store_true",
+                    help="keep white areas the outline encloses (white dresses); gaps between hair and body may stay white")
     ap.add_argument("--margin", type=int, default=6, help="transparent padding around the pose")
     args = ap.parse_args()
 
     split = lambda text: [p.strip() for p in text.split(",") if p.strip()]  # noqa: E731
-    cutouts = cut_sheet(args.sheet, args.grid, split(args.poses), 1.0, None)
+    cutouts = cut_sheet(args.sheet, args.grid, split(args.poses), 1.0, None, args.keep_enclosed)
     ref_width = Image.open(args.sheet).width
     # Generators draw the character at a different size on every sheet, so
     # match each extra sheet to the first by median figure height.
     base_h = float(np.median([c.height for c in cutouts.values()]))
     for sheet, grid, poses in args.also:
-        extra = cut_sheet(sheet, grid, split(poses), None, ref_width)
+        extra = cut_sheet(sheet, grid, split(poses), None, ref_width, args.keep_enclosed)
         k = base_h / float(np.median([c.height for c in extra.values()]))
         for pose, c in extra.items():
             if pose.startswith("ref"):

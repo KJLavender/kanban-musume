@@ -17,7 +17,7 @@ This is the VS Code part of [Kanban Musume](https://github.com/KJLavender/kanban
 - Drag her anywhere; she remembers the spot. Right-click her for the next character.
 - She falls asleep after 10 minutes without keyboard or mouse, and wakes up when you're back. Now and then she says something.
 
-Characters: DeepSeek-tan, Flandre and Remilia (Touhou Project), Hikari and Nozomi (Blue Archive). Each comes with her own background; put `~/.acp-pet/backgrounds/<id>.png` to use your own. They are AI-generated fan art for non-commercial use; see ASSETS-LICENSE.md.
+Characters: DeepSeek-tan, Flandre and Remilia (Touhou Project), Hikari and Nozomi (Blue Archive), Hatsune Miku. Each comes with her own background; put `~/.acp-pet/backgrounds/<id>.png` to use your own. They are AI-generated fan art for non-commercial use; see ASSETS-LICENSE.md.
 
 ## Giving tasks to a coding agent (optional)
 
