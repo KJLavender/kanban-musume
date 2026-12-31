@@ -155,7 +155,7 @@ function frame(t: number) {
   }
   if (snap?.permission) {
     const left = Math.max(0, Math.ceil((snap.permission.deadline - Date.now()) / 1000));
-    $("sign-timer").textContent = `${left}s 後自動拒絕`;
+    $("sign-timer").textContent = snap.permission.inTerminal ? "終端機也能回答" : `${left}s 後自動拒絕`;
   }
   requestAnimationFrame(frame);
 }
@@ -217,8 +217,14 @@ api.onSnapshot((s) => {
   if (s.permission) {
     $("sign-what").textContent = s.permission.title;
     $("sign-detail").textContent = s.permission.detail ?? "";
-    sign.dataset.id = s.permission.id;
     sign.classList.remove("hidden");
+    if (sign.dataset.id !== s.permission.id) {
+      sign.dataset.id = s.permission.id;
+      const detail = $("sign-detail");
+      detail.scrollTop = 0;
+      $("sign-more").classList.toggle("hidden", detail.scrollHeight <= detail.clientHeight + 1);
+      holdButtons();
+    }
     bubble.classList.add("hidden");
   } else {
     sign.classList.add("hidden");
@@ -236,6 +242,15 @@ api.onSnapshot((s) => {
   xp.max = n.level * 50;
   xp.value = n.xp;
 });
+
+/** Signs can follow each other: a click meant for the last one must not answer the next. */
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+function holdButtons() {
+  const buttons = [$<HTMLButtonElement>("allow"), $<HTMLButtonElement>("reject")];
+  buttons.forEach((b) => (b.disabled = true));
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => buttons.forEach((b) => (b.disabled = false)), 600);
+}
 
 $("allow").addEventListener("click", () => sign.dataset.id && api.answer(sign.dataset.id, "allow"));
 $("reject").addEventListener("click", () => sign.dataset.id && api.answer(sign.dataset.id, "reject"));

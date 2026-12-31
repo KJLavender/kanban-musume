@@ -32,6 +32,8 @@ export type PetConfig = {
   gameMode: boolean;
   /** Extra games to watch for by process name, e.g. "Genshin.exe" (for borderless-window games). */
   gameProcesses: string[];
+  /** The "follow your Claude Code?" question has been answered; don't ask again. */
+  claudeCodeAsked: boolean;
 };
 
 export const SCALES = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -73,6 +75,7 @@ const defaults = (): PetConfig => ({
   wander: true,
   gameMode: true,
   gameProcesses: [],
+  claudeCodeAsked: false,
 });
 
 /** Accepts the v0.1 single-pet shape ({ agent, workspace }) too. */
@@ -96,6 +99,7 @@ export function normalizeConfig(raw: Record<string, unknown>): PetConfig {
     wander: raw.wander !== false,
     gameMode: raw.gameMode !== false,
     gameProcesses: Array.isArray(raw.gameProcesses) ? raw.gameProcesses.filter((g): g is string => typeof g === "string") : [],
+    claudeCodeAsked: raw.claudeCodeAsked === true,
   };
 }
 

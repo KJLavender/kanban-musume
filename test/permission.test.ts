@@ -33,6 +33,16 @@ describe("PermissionGate", () => {
     await expect(p).resolves.toBe("allow");
   });
 
+  it("relay: never decides by itself, not even for reads", async () => {
+    const p = gate.relay({ kind: "read", title: "Read" });
+    expect(asks[0]).toMatchObject({ inTerminal: true });
+    vi.advanceTimersByTime(60_000);
+    await expect(p).resolves.toBe("defer");
+    const q = gate.relay({ kind: "execute", title: "x" });
+    gate.dispose();
+    await expect(q).resolves.toBe("defer");
+  });
+
   it("user can reject", async () => {
     const p = gate.request({ kind: "execute", title: "rm -rf /" });
     gate.answer(asks[0]!.id, "reject");

@@ -6,6 +6,7 @@
 
 import type {
   Needs,
+  PermissionAnswer,
   PermissionAsk,
   PetEvent,
   PetSnapshot,
@@ -168,14 +169,18 @@ export class PetBrain {
         }
         if (ev.status === "completed" || this.seenTools.has(ev.id)) return;
         this.seenTools.add(ev.id);
-        this.needs.energy = clamp(this.needs.energy - this.rates.energyPerTool);
+        this.needs.energy = clamp(this.needs.energy - this.rates.energyPerTool * (ev.effort ?? 1));
         const state = stateForTool(ev.kind, ev.title);
         this.go(state, lineFor(state, this.rng, detailFor(ev.title, ev.paths)), now);
         return;
       }
       case "turn_end":
-        this.busy = false;
+        this.busy = ev.stillBusy ?? false;
         this.finishTurn(ev.outcome, now);
+        return;
+      case "turn_lost":
+        this.busy = ev.stillBusy ?? false;
+        this.go(this.busy ? "thinking" : "idle", null, now, true);
         return;
     }
   }
@@ -237,7 +242,7 @@ export class PetBrain {
     this.permission = ask;
   }
 
-  resolvePermission(id: string, decision: "allow" | "reject", now: number): void {
+  resolvePermission(id: string, decision: PermissionAnswer, now: number): void {
     if (this.permission?.id !== id) return;
     this.permission = null;
     if (decision === "reject") {

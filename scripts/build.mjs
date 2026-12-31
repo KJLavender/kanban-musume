@@ -36,5 +36,7 @@ await Promise.all([
   }),
   cp("src/renderer/index.html", "dist/renderer/index.html"),
   cp("src/renderer/style.css", "dist/renderer/style.css"),
+  // Claude Code runs this one with plain node, so it ships as is.
+  cp("src/hook/kanban-musume-hook.mjs", "dist/kanban-musume-hook.mjs"),
 ]);
 console.log("built dist/");

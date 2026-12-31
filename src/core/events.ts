@@ -31,10 +31,17 @@ export type PetEvent =
       title: string;
       status?: ToolStatus;
       paths?: string[];
+      /** How tiring the call is; 1 when missing. */
+      effort?: number;
     }
-  | { type: "turn_end"; outcome: TurnOutcome; error?: string };
+  /** `stillBusy`: the pet is following another session that is still working. */
+  | { type: "turn_end"; outcome: TurnOutcome; error?: string; stillBusy?: boolean }
+  /** The turn vanished without a result (its session was closed or killed). */
+  | { type: "turn_lost"; stillBusy?: boolean };
 
 export type PermissionDecision = "allow" | "reject";
+/** "defer": the pet has no answer, so whoever else is asking (the terminal) decides. */
+export type PermissionAnswer = PermissionDecision | "defer";
 
 export type PermissionAsk = {
   id: string;
@@ -42,8 +49,10 @@ export type PermissionAsk = {
   title: string;
   /** Short human summary shown on the sign (command line, file path, …). */
   detail?: string;
-  /** Unix ms when the request auto-rejects. */
+  /** Unix ms when the request auto-rejects (or, with inTerminal, when the sign goes away). */
   deadline: number;
+  /** The terminal is asking the same thing, and either answer counts. */
+  inTerminal?: boolean;
 };
 
 export type PetState =
