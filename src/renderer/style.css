@@ -53,7 +53,7 @@ body.images #sign { bottom: 282px; }
 #art.pose-thinking #pet-img, #art.pose-reading #pet-img, #art.pose-peeking #pet-img { animation: sway 1.2s ease-in-out infinite alternate; }
 /* Filters only fake a pose the skin has no picture for (it fell back to idle). */
 #art.generic.pose-sick #pet-img { filter: grayscale(0.8) brightness(0.9); }
-#art.generic.pose-sleeping #pet-img, #art.pose-sleeping.atlas #pet { filter: brightness(0.8); }
+#art.generic.pose-sleeping #pet-img, #art.generic.pose-sleeping.atlas #pet { filter: brightness(0.8); }
 #art.generic.pose-sulking #pet-img { transform: scaleX(-1); filter: saturate(0.6); }
 #badge {
   position: absolute;

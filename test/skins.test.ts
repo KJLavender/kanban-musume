@@ -143,6 +143,38 @@ describe("skins", () => {
   });
 });
 
+describe("sheets with rows of their own", () => {
+  it("the original mascots have a drawing for every pose but idle and bored, inside the sheet", async () => {
+    const pets = join(__dirname, "..", "pets");
+    for (const id of ["noren", "caret", "kaji"]) {
+      const s = await loadSkin(pets, id);
+      if (s.type !== "atlas") throw new Error(`${id} is ${s.type}`);
+      expect(s).toMatchObject({ id, look: true, pixelated: false, generic: ["idle", "bored"] });
+      // VP8X header: canvas height - 1, 24 bits little-endian at byte 27
+      const height = Buffer.from(s.sheet.split(",")[1]!, "base64").readUIntLE(27, 3) + 1;
+      for (const { row } of Object.values(s.rows)) expect((row + 1) * s.cellHeight).toBeLessThanOrEqual(height);
+    }
+  });
+
+  it("ignores rows that make no sense and keeps the standard ones", async () => {
+    const dir = await skinsDir({
+      odd: {
+        "pet.json": JSON.stringify({ spritesheetPath: "s.webp" }),
+        "s.webp": PNG,
+        "skin.json": JSON.stringify({
+          rows: { sleeping: { row: 11, durations: [700] }, happy: { row: -1, durations: [1] }, sick: { row: 2, durations: [] },
+            typing: { row: 1, durations: [0] }, reading: "no", flying: { row: 3, durations: [1] } },
+        }),
+      },
+    });
+    const s = await loadSkin(dir, "odd");
+    if (s.type !== "atlas") throw new Error(s.type);
+    expect(s.rows).toEqual({ ...CODEX_POSE_ROWS, sleeping: { row: 11, durations: [700] } });
+    expect(s.generic).not.toContain("sleeping");
+    expect(s.generic).toHaveLength(12);
+  });
+});
+
 describe("look directions", () => {
   it.each([
     [0, 0], [11, 0], [12, 1], [90, 4], [180, 8], [270, 12], [348, 15], [349, 0], [-90, 12], [720, 0],

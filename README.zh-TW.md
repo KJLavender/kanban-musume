@@ -31,12 +31,12 @@ Kanban Musume(看板娘)把動漫角色放到你的程式碼旁邊。在 VS Code
 直接給任務時,它支援講 [ACP](https://agentclientprotocol.com)(Agent Client Protocol,程式與 coding agent 溝通的標準協定)的 agent,例如 Claude Code（預設）、Codex 或 Gemini CLI。寵物不聊天,也不靠讀 log 猜。它直接讀 agent 真實的事件,事件一來就演出來。
 
 <p align="center">
-  <img src="docs/pets/hikari.gif" width="192" height="208" alt="ヒカリ Hikari">
-  <img src="docs/pets/nozomi.gif" width="192" height="208" alt="ノゾミ Nozomi">
+  <img src="docs/pets/noren.gif" width="192" height="208" alt="ノレン Noren">
+  <img src="docs/pets/caret.gif" width="192" height="208" alt="キャレ Caret">
+  <img src="docs/pets/kaji.gif" width="192" height="208" alt="カジ Kaji">
 </p>
-<p align="center"><img src="docs/showcase.png" width="100%" alt="ヒカリ和ノゾミ的每個動作,插畫版與像素版"></p>
 
-預設的寵物是遊戲《蔚藍檔案》的ヒカリ和ノゾミ([見下方](#ヒカリ與ノゾミ))。另外還有用程式畫的小雞,也可以用你自己的圖片或 Codex 角色包。
+第一隻寵物是ノレン,再新增的兩隻是キャレ和カジ,都是這個專案的原創角色([見下方](#ノレンキャレ與カジ))。另外還有同人角色和用程式畫的小雞,也可以用你自己的圖片或 Codex 角色包。
 
 ## 寵物會做什麼
 
@@ -104,17 +104,31 @@ npm start         # 正式使用
 
 選單的主要項目:跟著我的 Claude Code 演、餵任務、示範表演、外表、寵物日記、睡覺、比賽、新增一隻寵物、大小、永遠在最上層、唸出台詞 (TTS)、自由走動・互動、離開。
 
+## ノレン、キャレ與カジ
+
+<p align="center"><img src="docs/mascots.png" width="100%" alt="ノレン、キャレ、カジ的待機、思考、讀檔、打字、要權限、敲榔頭、開心、睡覺"></p>
+
+- ノレン(Noren)是小茶屋的看板娘,名字是店門口掛的布簾「暖簾」。圍裙上繡著終端機的提示符號,舉牌子是她的本業。
+- キャレ(Caret)住在終端機裡。耳機是 `^` 的形狀,髮夾會像游標一樣閃。
+- カジ(Kaji)是舵手,頭上別著船舵。她的名字在日文裡同時是「舵」和「火災」的讀音。
+
+`scripts/pets/draw_mascots.py` 用程式畫出每一格,所以沒有原始圖檔。上面表格裡的動作,除了「變無聊」以外她們都有自己的畫面,閒著時會轉頭跟著你的滑鼠看。她們跟程式碼一樣採 MIT 授權,可以自由使用和修改。
+
+如果你在這三個角色加入之前就用過,你原本的寵物不會變。想換的話在選單的「外表」裡選。
+
 ## ヒカリ與ノゾミ
 
-預設的兩隻是《蔚藍檔案》的橘家雙胞胎:ヒカリ(Hikari)淡定,會在帽簷敬禮;ノゾミ(Nozomi)綁側馬尾,笑起來露虎牙。`scripts/pets/` 裡的腳本畫出每一格動畫,每隻都有兩種畫風,在選單的「外表」切換:
+<p align="center"><img src="docs/showcase.png" width="100%" alt="ヒカリ和ノゾミ的每個動作,插畫版與像素版"></p>
 
-- 插畫風(`hikari`、`nozomi`,預設):平滑的 Q 版插畫。`draw_twins_hd.py` 先用 4 倍大小畫每一格,再縮小讓邊緣平滑,最後加上貼紙描邊。
+這兩個是《蔚藍檔案》的橘家雙胞胎:ヒカリ(Hikari)淡定,會在帽簷敬禮;ノゾミ(Nozomi)綁側馬尾,笑起來露虎牙。`scripts/pets/` 裡的腳本畫出每一格動畫,每隻都有兩種畫風,在選單的「外表」切換:
+
+- 插畫風(`hikari`、`nozomi`):平滑的 Q 版插畫。`draw_twins_hd.py` 先用 4 倍大小畫每一格,再縮小讓邊緣平滑,最後加上貼紙描邊。
 - 像素風(`hikari-pixel`、`nozomi-pixel`):`draw_twins.py` 畫出 48×52 的像素圖並放大 4 倍,邊緣保持銳利。預覽動畫在 `docs/pets/*-pixel.gif`。
 
 兩種都是 Codex 角色包 v2 格式:`pets/<id>/pet.json` 加一張 8×11 格的 `spritesheet.webp`。[awesome-codex-pet](https://github.com/legeling/awesome-codex-pet) 用的也是這個格式。v2 角色包有 16 個看的方向,所以閒著的寵物會轉頭跟著你的滑鼠看。
 
 - 想在 Codex 裡也用,執行 `npm run pets:install-codex`,它會複製到 `~/.codex/pets/`,再到 Codex 設定裡選。
-- 改了腳本想重畫,執行 `npm run pets:draw`,需要 Python 和 Pillow。
+- 改了腳本想重畫(包含上面三個原創角色),執行 `npm run pets:draw`,需要 Python 和 Pillow。
 - 這些是同人二創,詳見 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)。角色版權屬於 NEXON Games 和 Yostar,圖片僅限非商業使用。
 
 ## DeepSeek娘、芙蘭朵露與蕾米莉亞
@@ -145,7 +159,7 @@ python scripts/pets/import_sheet.py scripts/pets/sheets/flandre-main.jpg flandre
 - 牠們會沿著螢幕底部來回散步,高度維持在你放下的位置。
 - 兩隻閒著的寵物會走到彼此身邊聊天。ヒカリ和ノゾミ有專屬的雙胞胎對話,芙蘭朵露和蕾米莉亞也有姊妹對話。
 - 滑鼠靠近時,牠們有時會轉過來打招呼。
-- 偶爾會自言自語。DeepSeek娘、芙蘭朵露、蕾米莉亞有各自的台詞。
+- 偶爾會自言自語。ノレン、キャレ、カジ、DeepSeek娘、芙蘭朵露、蕾米莉亞、初音ミク有各自的台詞。
 - 你在打字時,牠們會待在原地,偶爾幫你加油。「打字」的判斷方式是:系統偵測到鍵盤輸入,而且滑鼠連續 3 秒沒動。
 
 工作中、舉著權限牌時、被拖曳時,以及被你放下後的一分鐘內,牠們會待在原地。滑鼠停在寵物上也會讓牠不走開。選單的「自由走動・互動」可以把這些全部關掉,也可以在設定檔寫 `"wander": false`。
@@ -160,7 +174,7 @@ python scripts/pets/import_sheet.py scripts/pets/sheets/flandre-main.jpg flandre
 
 選單的「外表」可以換寵物的樣子。共有三種:
 
-1. 內建外表:ヒカリ、ノゾミ、DeepSeek娘、芙蘭朵露、蕾米莉亞、初音ミク,以及五種顏色的程式小雞(小黃雞、雪白鴨、薄荷史萊姆、櫻花雞、夜貓)。小雞有手繪的道具,例如書、鍵盤、榔頭。
+1. 內建外表:ノレン、キャレ、カジ、ヒカリ、ノゾミ、DeepSeek娘、芙蘭朵露、蕾米莉亞、初音ミク,以及五種顏色的程式小雞(小黃雞、雪白鴨、薄荷史萊姆、櫻花雞、夜貓)。小雞有手繪的道具,例如書、鍵盤、榔頭。
 2. 你自己的圖片。在 `~/.acp-pet/skins/` 建一個資料夾,每個動作放一張圖。支援 PNG、GIF(動畫也可以)、WebP、JPG。只有 `idle` 是必要的,缺少的動作會自動換用別的動作:
 
    ```
@@ -174,7 +188,7 @@ python scripts/pets/import_sheet.py scripts/pets/sheets/flandre-main.jpg flandre
    ```
 
    圖片外表沒有手繪道具,寵物會用徽章和動作(跳、抖、搖)表示它在做什麼。
-3. Codex 角色包。把角色包資料夾(`pet.json` 加每格 192×208 的 spritesheet;v1 是 8×9,v2 是 8×11)放進 `~/.acp-pet/skins/`,直接就能用,所以 [awesome-codex-pet](https://github.com/legeling/awesome-codex-pet) 或 [OpenPet](https://github.com/dengyie/OpenPet) 上的角色都可以拿來用。
+3. Codex 角色包。把角色包資料夾(`pet.json` 加每格 192×208 的 spritesheet;v1 是 8×9,v2 是 8×11)放進 `~/.acp-pet/skins/`,直接就能用,所以 [awesome-codex-pet](https://github.com/legeling/awesome-codex-pet) 或 [OpenPet](https://github.com/dengyie/OpenPet) 上的角色都可以拿來用。如果你的圖有多出來的列,可以在旁邊放一個 `skin.json`,寫哪個動作用哪一列,寫法參考 `pets/noren/skin.json`。
 
 選單每次打開都會重新讀取資料夾,新加的外表不用重開就會出現。超過 8 MB 的圖片,以及指到外表資料夾之外的路徑,都會被拒絕。
 
@@ -237,7 +251,7 @@ python scripts/pets/make_orca_bundle.py      # 為每個圖片角色產生 dist-
 ```json
 {
   "pets": [
-    { "id": "pet1", "name": "ヒカリ", "agent": "claude", "workspace": "C:\\Users\\you\\acp-pet-workspace", "skin": "hikari" }
+    { "id": "pet1", "name": "ノレン", "agent": "claude", "workspace": "C:\\Users\\you\\acp-pet-workspace", "skin": "noren" }
   ],
   "permissionTimeoutSec": 60,
   "scale": 1,
@@ -291,7 +305,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | `src/core/fake-source.ts` | `/demo` 和 `/fail` 用的腳本演出 |
 | `src/main/` | Electron 端:每隻寵物一個透明、可穿透點擊的視窗,還有托盤、選單、設定,以及偵測遊戲和打字的 `game-watch.ts` |
 | `src/renderer/` | 用程式畫的像素 sprite、外表顯示、對話框、權限牌、唸台詞 |
-| `bin/kanban-musume.mjs` | 從 npm 套件啟動程式。套件裡不放二創角色,所以預設的寵物是小雞 |
+| `bin/kanban-musume.mjs` | 從 npm 套件啟動程式。套件裡有三個原創角色和小雞,不放二創角色 |
 | `pets/` | 內附的寵物:ヒカリ和ノゾミ(插畫版與像素版),DeepSeek娘、芙蘭朵露、蕾米莉亞(圖片外表) |
 | `scripts/pets/` | 畫雙胞胎 sprite sheet、把動作格子圖切成圖片外表的 Python 腳本 |
 | `vscode/` | VS Code 擴充套件:側邊欄 webview、角色輪替、對編輯動作的反應。共用 `src/core` |

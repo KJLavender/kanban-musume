@@ -31,12 +31,12 @@ There are two ways to give her something to act out:
 For tasks you give her, she works with agents that speak [ACP](https://agentclientprotocol.com) (the Agent Client Protocol, a standard way for programs to talk to coding agents), such as Claude Code (the default), Codex or Gemini CLI. The pet doesn't chat and doesn't guess from logs. It reads the agent's real events and acts each one out as it arrives.
 
 <p align="center">
-  <img src="docs/pets/hikari.gif" width="192" height="208" alt="Hikari">
-  <img src="docs/pets/nozomi.gif" width="192" height="208" alt="Nozomi">
+  <img src="docs/pets/noren.gif" width="192" height="208" alt="Noren">
+  <img src="docs/pets/caret.gif" width="192" height="208" alt="Caret">
+  <img src="docs/pets/kaji.gif" width="192" height="208" alt="Kaji">
 </p>
-<p align="center"><img src="docs/showcase.png" width="100%" alt="Hikari and Nozomi in every pose, illustrated and pixel"></p>
 
-The default pets are Hikari and Nozomi from the game Blue Archive ([more below](#hikari-and-nozomi)). There is also a chick drawn in code, and you can use your own images or Codex pet packs.
+The first pet you get is Noren, and the next two are Caret and Kaji. They are original characters made for this project ([more below](#noren-caret-and-kaji)). There are also fan-art characters and a chick drawn in code, and you can use your own images or Codex pet packs.
 
 ## What the pet does
 
@@ -104,17 +104,31 @@ What you can type in the task box:
 
 The menu text is in Chinese. The main items are: 跟著我的 Claude Code 演 (follow my Claude Code), 餵任務 (give a task), 示範表演 (demo), 外表 (looks), 寵物日記 (diary), 睡覺 (sleep), 比賽 (race), 新增一隻寵物 (add a pet), 大小 (size), 永遠在最上層 (always on top), 唸出台詞 (read aloud), 自由走動・互動 (wander), 離開 (quit).
 
+## Noren, Caret and Kaji
+
+<p align="center"><img src="docs/mascots.png" width="100%" alt="Noren, Caret and Kaji idle, thinking, reading, typing, asking, hammering, cheering and sleeping"></p>
+
+- Noren (ノレン) is the signboard girl of a small tea house. Her name is the curtain that hangs at a shop's door. She has a shell prompt stitched on her apron, and holding up signs is her job.
+- Caret (キャレ) lives in the terminal. Her headphones are shaped like `^`, and her hair clip blinks like a cursor.
+- Kaji (カジ) is a helmswoman with a ship's wheel in her hair. In Japanese her name sounds like both "rudder" and "fire".
+
+`scripts/pets/draw_mascots.py` draws every frame from code, so there is no source artwork. Each has her own drawing for everything in the table above except getting bored, and turns to follow your mouse when idle. They are under the MIT license like the code, so you can use and change them freely.
+
+If you used the app before these three were added, your pets stay as they are. Pick the new ones under the 外表 menu.
+
 ## Hikari and Nozomi
 
-The two default pets are the Tachibana twins from Blue Archive: Hikari (calm, deadpan, salutes at the cap) and Nozomi (side ponytail, fang grin). Scripts in `scripts/pets/` draw every frame, and each pet has two looks that you switch under the 外表 menu:
+<p align="center"><img src="docs/showcase.png" width="100%" alt="Hikari and Nozomi in every pose, illustrated and pixel"></p>
 
-- Illustrated (`hikari`, `nozomi`, the default): a smooth chibi drawing. `draw_twins_hd.py` paints each frame at 4x size, shrinks it to smooth the edges, and adds a sticker outline.
+These two are the Tachibana twins from Blue Archive: Hikari (calm, deadpan, salutes at the cap) and Nozomi (side ponytail, fang grin). Scripts in `scripts/pets/` draw every frame, and each pet has two looks that you switch under the 外表 menu:
+
+- Illustrated (`hikari`, `nozomi`): a smooth chibi drawing. `draw_twins_hd.py` paints each frame at 4x size, shrinks it to smooth the edges, and adds a sticker outline.
 - Pixel (`hikari-pixel`, `nozomi-pixel`): 48x52 pixel art, scaled 4x by `draw_twins.py` with sharp edges. Previews are in `docs/pets/*-pixel.gif`.
 
 Both are Codex pet packs in the v2 format: `pets/<id>/pet.json` plus an 8x11 `spritesheet.webp`. The same format is used by [awesome-codex-pet](https://github.com/legeling/awesome-codex-pet). v2 packs include 16 look directions, so an idle pet turns to follow your mouse.
 
 - To use them in Codex too, run `npm run pets:install-codex`. It copies them to `~/.codex/pets/`. Then pick one in Codex settings.
-- To redraw them after editing the scripts, run `npm run pets:draw`. This needs Python with Pillow.
+- To redraw them (and the original three) after editing the scripts, run `npm run pets:draw`. This needs Python with Pillow.
 - They are fan art. See [ASSETS-LICENSE.md](ASSETS-LICENSE.md). The characters belong to NEXON Games and Yostar, and the sprites are for non-commercial use.
 
 ## DeepSeek-tan, Flandre and Remilia
@@ -145,7 +159,7 @@ Like the classic [Shimeji](https://kilkakon.com/shimeji/), the pets move around 
 - They stroll back and forth along the bottom of the screen, at the height where you left them.
 - Two idle pets walk to each other and chat. Hikari and Nozomi have their own twin banter, and so do Flandre and Remilia.
 - When your mouse comes close, they sometimes turn and say hi.
-- Now and then they mumble to themselves. DeepSeek-tan, Flandre and Remilia have their own lines.
+- Now and then they mumble to themselves. Noren, Caret, Kaji, DeepSeek-tan, Flandre, Remilia and Miku have their own lines.
 - While you type, they stay where they are and cheer you on once in a while. "Typing" means the system sees keyboard input while the mouse stays still for 3 seconds.
 
 They stay put while working, while holding a permission sign, while being dragged, and for a minute after you drop them. A mouse resting on a pet also keeps it from walking off. The 自由走動・互動 menu item turns all of this off. You can also set `"wander": false` in the config.
@@ -160,7 +174,7 @@ The app asks Windows every 3 seconds whether something full-screen owns the disp
 
 The 外表 menu switches a pet's appearance. There are three kinds:
 
-1. Built-in looks: Hikari and Nozomi, DeepSeek-tan, Flandre and Remilia, Hatsune Miku, plus the code-drawn chick in five colors (chick, snow, mint, sakura, night). The chicks come with hand-drawn props such as a book, keyboard and hammer.
+1. Built-in looks: Noren, Caret and Kaji, Hikari and Nozomi, DeepSeek-tan, Flandre and Remilia, Hatsune Miku, plus the code-drawn chick in five colors (chick, snow, mint, sakura, night). The chicks come with hand-drawn props such as a book, keyboard and hammer.
 2. Your own pictures. Make a folder in `~/.acp-pet/skins/` with one image per pose. PNG, GIF (animated is fine), WebP and JPG all work. Only `idle` is required. Missing poses fall back to another pose:
 
    ```
@@ -174,7 +188,7 @@ The 外表 menu switches a pet's appearance. There are three kinds:
    ```
 
    Picture skins have no hand-drawn props. The pet shows a badge and moves (hops, shakes, sways) to say what it is doing.
-3. Codex pet packs. Put a pet pack folder (`pet.json` plus a spritesheet with 192x208 cells; v1 is 8x9, v2 is 8x11) into `~/.acp-pet/skins/`. It works as it is, so you can reuse the pets on [awesome-codex-pet](https://github.com/legeling/awesome-codex-pet) or [OpenPet](https://github.com/dengyie/OpenPet).
+3. Codex pet packs. Put a pet pack folder (`pet.json` plus a spritesheet with 192x208 cells; v1 is 8x9, v2 is 8x11) into `~/.acp-pet/skins/`. It works as it is, so you can reuse the pets on [awesome-codex-pet](https://github.com/legeling/awesome-codex-pet) or [OpenPet](https://github.com/dengyie/OpenPet). If your sheet has extra rows, a `skin.json` next to it can say which pose uses which row; see `pets/noren/skin.json`.
 
 The menu re-reads the folder each time it opens, so new skins show up without a restart. Images over 8 MB, and paths that point outside the skin folder, are refused.
 
@@ -237,7 +251,7 @@ On first launch the app writes `~/.acp-pet/config.json`:
 ```json
 {
   "pets": [
-    { "id": "pet1", "name": "ヒカリ", "agent": "claude", "workspace": "C:\\Users\\you\\acp-pet-workspace", "skin": "hikari" }
+    { "id": "pet1", "name": "ノレン", "agent": "claude", "workspace": "C:\\Users\\you\\acp-pet-workspace", "skin": "noren" }
   ],
   "permissionTimeoutSec": 60,
   "scale": 1,
@@ -291,7 +305,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | `src/core/fake-source.ts` | Scripted turns for `/demo` and `/fail` |
 | `src/main/` | Electron side: one transparent click-through window per pet, tray, menus, settings, and the game and typing watcher (`game-watch.ts`) |
 | `src/renderer/` | Pixel sprite drawn in code, skin rendering, speech bubble, permission sign, read-aloud |
-| `bin/kanban-musume.mjs` | Starts the app from the npm package. The package leaves out the fan-art characters, so the default pet there is the chick |
+| `bin/kanban-musume.mjs` | Starts the app from the npm package. The package has the three original characters and the chicks, but no fan art |
 | `pets/` | Bundled pets: Hikari and Nozomi (illustrated and pixel), DeepSeek-tan, Flandre and Remilia (pictures) |
 | `scripts/pets/` | Python scripts that draw the twins' sprite sheets and cut pose grids into picture skins |
 | `vscode/` | The VS Code extension: sidebar webview, character rotation, editor reactions. Reuses `src/core` |

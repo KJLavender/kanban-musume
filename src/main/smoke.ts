@@ -191,6 +191,40 @@ async function scenarioSkins(pet: PetWindow) {
   await pet.setSkin("chick", log);
 }
 
+/** Our own mascots: each pose comes from its own row, with no emoji badge. */
+async function scenarioMascots(pet: PetWindow) {
+  for (const id of ["noren", "caret", "kaji"]) {
+    await pet.setSkin(id, log);
+    check(`mascots: ${id} loads from the bundled pets folder`, pet.skin.id === id && pet.skin.type === "atlas");
+    const tool = (kind: "read" | "edit" | "execute" | "fetch") => () =>
+      drive(pet, [{ type: "turn_start", prompt: id }, { type: "tool", id: `${id}-${kind}`, kind, title: kind, paths: ["a.ts"] }]);
+    const steps: [string, () => void][] = [
+      ["thinking", () => drive(pet, [{ type: "turn_start", prompt: id }])],
+      ["reading", tool("read")],
+      ["typing", tool("edit")],
+      ["hammering", tool("execute")],
+      ["peeking", tool("fetch")],
+      ["sick", () => drive(pet, [{ type: "turn_end", outcome: "failed" }])],
+    ];
+    const wrong: string[] = [];
+    for (const [pose, step] of steps) {
+      step();
+      await sleep(150);
+      const seen = await evalIn<{ pose: boolean; badge: boolean; drawn: boolean }>(
+        pet,
+        `(() => { const c = document.getElementById("pet");
+          return { pose: document.getElementById("art").classList.contains("pose-${pose}"),
+            badge: !document.getElementById("badge").classList.contains("hidden"),
+            drawn: c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v) => v > 0) }; })()`,
+      );
+      if (!seen.pose || seen.badge || !seen.drawn) wrong.push(`${pose} ${JSON.stringify(seen)}`);
+      await shot(pet, `mascots-${id}-${pose}`, 250);
+    }
+    check(`mascots: ${id} acts out every pose herself`, wrong.length === 0, wrong.join("; "));
+  }
+  await pet.setSkin("chick", log);
+}
+
 /** The bundled Blue Archive twins: every agent pose plus the v2 look-around. */
 async function scenarioTwins(pet: PetWindow) {
   for (const id of ["hikari", "nozomi"]) {
@@ -423,6 +457,7 @@ export async function runSmoke() {
   const scenarios: [string, () => Promise<void>][] = [
     ["poses", () => scenarioPoses(pet)],
     ["skins", () => scenarioSkins(pet)],
+    ["mascots", () => scenarioMascots(pet)],
     ["twins", () => scenarioTwins(pet)],
     ["scale", () => scenarioScale(pet)],
     ["tts", () => scenarioTts(pet)],
