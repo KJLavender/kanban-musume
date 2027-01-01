@@ -64,7 +64,7 @@ function applySkin(next: Skin) {
 function renderPose(s: PetSnapshot) {
   art.className = art.className.replace(/\bpose-\S+/g, "").trim();
   art.classList.add(`pose-${s.state}`);
-  const generic = skin?.type === "atlas" || (skin?.type === "images" && skin.generic.includes(s.state));
+  const generic = skin !== null && skin.type !== "pixel" && skin.generic.includes(s.state);
   art.classList.toggle("generic", generic);
   const show = generic && BADGES[s.state];
   badge.textContent = show ? BADGES[s.state]! : "";

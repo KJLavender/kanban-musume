@@ -13,6 +13,9 @@ export function nextCharacter(list: readonly string[], current: string | undefin
 
 /** Lines a character says when it takes over. */
 export const HELLO: Record<string, string> = {
+  noren: "歡迎光臨~ 換我看店了!",
+  caret: "…換我了。",
+  kaji: "換我掌舵!",
   hikari: "換我值班了。",
   nozomi: "輪到ノゾミ啦~",
   deepseek: "主人,換我來服侍你了!",

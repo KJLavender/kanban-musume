@@ -1,7 +1,6 @@
 // ~/.acp-pet/config.json — which pets exist, which agent each one runs,
 // where it may work, and app-wide settings.
 
-import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -50,17 +49,17 @@ export const skinDirs = () => (bundledPetsDir ? [bundledPetsDir, skinsDir()] : [
 export const saveFileFor = (pet: PetProfile, index: number) =>
   join(petHome(), index === 0 ? "save.json" : `save-${pet.id}.json`);
 
-// The first two pets are the Tachibana twins; after that, recolored chicks.
-const TWINS = [["ヒカリ", "hikari"], ["ノゾミ", "nozomi"]] as const;
-const CHICKS = [["小黃", "chick"], ["小白", "snow"], ["小綠", "mint"], ["小粉", "sakura"], ["小黑", "night"]] as const;
-/** The npm package has no fan art, so there it's chicks only. */
-const lineup = () => [...TWINS.filter(([, skin]) => !bundledPetsDir || existsSync(join(bundledPetsDir, skin))), ...CHICKS];
+// Who a new pet is: our own mascots first, then recolored chicks. Fan-art characters are
+// never a default; people pick those themselves in the 外表 menu.
+const LINEUP = [
+  ["ノレン", "noren"], ["キャレ", "caret"], ["カジ", "kaji"],
+  ["小黃", "chick"], ["小白", "snow"], ["小綠", "mint"], ["小粉", "sakura"], ["小黑", "night"],
+] as const;
 
 export function newPetProfile(existing: PetProfile[], agent = existing[0]?.agent ?? "claude"): PetProfile {
   let n = existing.length + 1;
   while (existing.some((p) => p.id === `pet${n}`)) n++;
-  const choices = lineup();
-  const [name, skin] = choices[(n - 1) % choices.length]!;
+  const [name, skin] = LINEUP[(n - 1) % LINEUP.length]!;
   return {
     id: `pet${n}`,
     name,

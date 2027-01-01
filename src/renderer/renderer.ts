@@ -104,8 +104,8 @@ const BADGES: Partial<Record<PetState, string>> = {
 function renderPose(s: PetSnapshot) {
   art.className = art.className.replace(/\bpose-\S+/g, "").trim();
   art.classList.add(`pose-${s.state}`);
-  // A picture skin with its own drawing for this pose needs no badge or filter.
-  const generic = skin.type === "atlas" || (skin.type === "images" && skin.generic.includes(s.state));
+  // A skin with its own drawing for this pose needs no badge or filter.
+  const generic = skin.type !== "pixel" && skin.generic.includes(s.state);
   art.classList.toggle("generic", generic);
   const showBadge = generic && BADGES[s.state];
   badge.textContent = showBadge ? BADGES[s.state]! + (s.needs.level >= 5 ? "👑" : "") : "";

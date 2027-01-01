@@ -33,6 +33,8 @@ export type Skin =
       cellWidth: number;
       cellHeight: number;
       rows: Record<PetState, AtlasRow>;
+      /** Poses borrowed from a standard row: the renderer adds a badge saying what they mean. */
+      generic: PetState[];
       /** v2 packs (spriteVersionNumber 2) have 16 look-direction frames in rows 9–10. */
       look: boolean;
       /** Pixel-art packs scale with nearest-neighbour; set by an optional skin.json next to pet.json. */
@@ -140,10 +142,28 @@ const readJson = async (file: string): Promise<Record<string, unknown> | null> =
   }
 };
 
+/**
+ * skin.json can point poses at rows of their own, for packs whose sheet has
+ * more than the standard ones: { "rows": { "sleeping": { "row": 11, "durations": [700, 500] } } }.
+ */
+function ownRows(raw: unknown): Partial<Record<PetState, AtlasRow>> {
+  const own: Partial<Record<PetState, AtlasRow>> = {};
+  for (const pose of POSES) {
+    const r = (raw as Record<string, Partial<AtlasRow> | undefined> | undefined)?.[pose];
+    const durations = r?.durations;
+    if (!Number.isInteger(r?.row) || r!.row! < 0 || !Array.isArray(durations)) continue;
+    if (durations.length < 1 || durations.length > CODEX_ATLAS.columns || !durations.every((d) => Number.isFinite(d) && d > 0)) continue;
+    own[pose] = { row: r!.row!, durations };
+  }
+  return own;
+}
+
 /** Loads one folder skin. Throws with a readable message if it's unusable. */
 export async function loadFolderSkin(dir: string, id: string): Promise<Skin> {
   const pet = await readJson(join(dir, "pet.json"));
   if (pet && typeof pet.spritesheetPath === "string") {
+    const extra = await readJson(join(dir, "skin.json"));
+    const own = ownRows(extra?.rows);
     return {
       type: "atlas",
       id,
@@ -151,9 +171,10 @@ export async function loadFolderSkin(dir: string, id: string): Promise<Skin> {
       sheet: await dataUrl(insideDir(dir, pet.spritesheetPath)),
       cellWidth: CODEX_ATLAS.cellWidth,
       cellHeight: CODEX_ATLAS.cellHeight,
-      rows: CODEX_POSE_ROWS,
+      rows: { ...CODEX_POSE_ROWS, ...own },
+      generic: POSES.filter((p) => !own[p]),
       look: pet.spriteVersionNumber === 2,
-      pixelated: (await readJson(join(dir, "skin.json")))?.pixelated === true,
+      pixelated: extra?.pixelated === true,
     };
   }
 
