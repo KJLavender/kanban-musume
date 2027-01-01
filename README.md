@@ -63,7 +63,18 @@ On top of that there is a small virtual-pet game. Energy drains with every tool 
 
 ## Install and run
 
-You need Node.js and npm, plus a coding agent that is already installed and logged in. The pet starts agents through [acpx](https://github.com/openclaw/acpx), a tool that runs ACP agents. acpx is installed by `npm install`.
+You need Node.js 22.13 or newer, plus a coding agent that is already installed and logged in.
+
+```bash
+npx kanban-musume          # start the pet
+npx kanban-musume --demo   # a scripted demo turn, no agent needed
+```
+
+The first run downloads Electron (over 100 MB), so it takes a minute or so. Packaged builds are tested on Windows and macOS.
+
+The pet starts agents through [acpx](https://github.com/openclaw/acpx), a tool that runs ACP agents. It is installed along with the pet.
+
+To run it from this repo, which also has the fan-art characters:
 
 ```bash
 npm install
@@ -71,11 +82,11 @@ npm run demo      # a scripted demo turn, no agent needed
 npm start         # the real thing
 ```
 
-Both commands build the app first, then open it with Electron.
+The last two commands build the app first, then open it with Electron.
 
 ### Follow your own Claude Code
 
-The first time you run `npm start`, the pet asks whether to follow your Claude Code. Say yes, then use Claude Code as usual. If she doesn't react, start a new Claude Code session. You can switch this on and off later with the 跟著我的 Claude Code 演 menu item.
+The first time you start her, the pet asks whether to follow your Claude Code. Say yes, then use Claude Code as usual. If she doesn't react, start a new Claude Code session. You can switch this on and off later with the 跟著我的 Claude Code 演 menu item.
 
 It uses [hooks](https://code.claude.com/docs/en/hooks), commands that Claude Code runs at each step. What to expect:
 

@@ -63,7 +63,18 @@ Kanban Musume(看板娘)把動漫角色放到你的程式碼旁邊。在 VS Code
 
 ## 安裝與執行
 
-需要 Node.js 和 npm,以及一個已經裝好並登入的 coding agent。寵物透過 [acpx](https://github.com/openclaw/acpx)(執行 ACP agent 的工具)啟動 agent,`npm install` 會一併裝好 acpx。
+需要 Node.js 22.13 以上,以及一個已經裝好並登入的 coding agent。
+
+```bash
+npx kanban-musume          # 啟動寵物
+npx kanban-musume --demo   # 腳本示範,不需要 agent
+```
+
+第一次執行會下載 Electron(超過 100 MB),大約要等一分鐘。打包後的版本在 Windows 和 macOS 上都測試過。
+
+寵物透過 [acpx](https://github.com/openclaw/acpx)(執行 ACP agent 的工具)啟動 agent,會跟著寵物一起裝好。
+
+想從這個 repo 執行的話(裡面還有二創角色):
 
 ```bash
 npm install
@@ -71,11 +82,11 @@ npm run demo      # 腳本示範,不需要 agent
 npm start         # 正式使用
 ```
 
-兩個指令都會先 build,再用 Electron 開啟。
+後兩個指令都會先 build,再用 Electron 開啟。
 
 ### 跟著你平常用的 Claude Code
 
-第一次執行 `npm start` 時,寵物會問你要不要跟著你的 Claude Code 演。按「好」,然後照常使用 Claude Code。如果她沒有反應,請重新開一個 Claude Code session。之後可以用選單的「跟著我的 Claude Code 演」開關。
+第一次啟動時,寵物會問你要不要跟著你的 Claude Code 演。按「好」,然後照常使用 Claude Code。如果她沒有反應,請重新開一個 Claude Code session。之後可以用選單的「跟著我的 Claude Code 演」開關。
 
 它用的是 [hooks](https://code.claude.com/docs/en/hooks),也就是 Claude Code 每做一步就會執行的指令。實際情況如下:
 
