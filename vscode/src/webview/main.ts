@@ -101,7 +101,7 @@ function frame(now: number) {
   }
   if (snap?.permission) {
     const left = Math.max(0, Math.ceil((snap.permission.deadline - Date.now()) / 1000));
-    $("sign-timer").textContent = t(`${left}s 後自動拒絕`, `auto-deny in ${left}s`);
+    $("sign-timer").textContent = t(`${left}s 後自動拒絕`, `denies in ${left}s`);
   }
   requestAnimationFrame(frame);
 }

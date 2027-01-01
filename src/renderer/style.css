@@ -149,7 +149,7 @@ body.images #sign { bottom: 282px; }
 #reject { background: #ffc2c2; }
 .sign-row button:disabled { opacity: 0.5; cursor: default; }
 .sign-row button:active { transform: translate(2px, 2px); box-shadow: none; }
-#sign-timer { margin-left: auto; color: #888; font-variant-numeric: tabular-nums; }
+#sign-timer { margin-left: auto; white-space: nowrap; color: #888; font-variant-numeric: tabular-nums; }
 
 /* Floats over the pet's feet instead of taking a row in the layout, so
    showing it on hover never pushes the pet up into the speech bubble. */

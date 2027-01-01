@@ -156,7 +156,7 @@ function frame(now: number) {
   }
   if (snap?.permission) {
     const left = Math.max(0, Math.ceil((snap.permission.deadline - Date.now()) / 1000));
-    $("sign-timer").textContent = snap.permission.inTerminal ? t("終端機也能回答", "or in terminal") : t(`${left}s 後自動拒絕`, `auto-deny in ${left}s`);
+    $("sign-timer").textContent = snap.permission.inTerminal ? t("終端機也能回答", "or in terminal") : t(`${left}s 後自動拒絕`, `denies in ${left}s`);
   }
   requestAnimationFrame(frame);
 }
