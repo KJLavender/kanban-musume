@@ -8,7 +8,8 @@ import { existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import { mumblesFor } from "../../../src/core/ambient.js";
 import type { PetState } from "../../../src/core/events.js";
-import { IMAGE_FALLBACK, POSES } from "../../../src/core/skins.js";
+import { getLang, type Lang } from "../../../src/core/i18n.js";
+import { IMAGE_FALLBACK, POSES, skinName } from "../../../src/core/skins.js";
 import { helloFor } from "../rotation.js";
 
 const IMAGES = new Set([".png", ".gif", ".webp", ".jpg", ".jpeg"]);
@@ -24,6 +25,7 @@ export type OverlayCharacter = {
 };
 
 export type OverlayConfig = {
+  lang: Lang;
   rotateMinutes: number;
   /** 0–1: how strongly the background illustration shows through. */
   backgroundOpacity: number;
@@ -62,8 +64,8 @@ async function findPictures(id: string, dirs: string[]): Promise<{ dir: string; 
 
 async function readName(dir: string, id: string) {
   try {
-    const meta = JSON.parse(await readFile(join(dir, "skin.json"), "utf8")) as { name?: unknown };
-    if (typeof meta.name === "string") return meta.name;
+    const meta = JSON.parse(await readFile(join(dir, "skin.json"), "utf8")) as { name?: unknown; nameEn?: unknown };
+    return skinName(id, meta.name, meta.nameEn);
   } catch {
     /* no skin.json */
   }
@@ -110,6 +112,7 @@ export async function buildOverlay(out: string, opts: BuildOptions): Promise<Ove
     });
   }
   const config: OverlayConfig = {
+    lang: getLang(),
     rotateMinutes: opts.rotateMinutes,
     backgroundOpacity: opts.backgroundOpacity,
     height: opts.height,

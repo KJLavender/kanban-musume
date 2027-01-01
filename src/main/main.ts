@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claudeSettingsPath } from "../core/claude-settings.js";
+import { resolveLang, setLang, t, type LangSetting } from "../core/i18n.js";
 import { runRace } from "../core/race.js";
 import { startAmbient } from "./ambient-driver.js";
 import { ClaudeWatch } from "./claude-watch.js";
@@ -87,8 +88,11 @@ async function removePet(pet: PetWindow) {
   pets.forEach((p) => p.sendSettings(config));
 }
 
-export async function updateSettings(patch: Partial<Pick<PetConfig, "scale" | "alwaysOnTop" | "tts" | "wander" | "gameMode">>) {
+const applyLanguage = (setting: LangSetting) => setLang(resolveLang(setting, app.getPreferredSystemLanguages()[0] ?? app.getLocale()));
+
+export async function updateSettings(patch: Partial<Pick<PetConfig, "scale" | "alwaysOnTop" | "tts" | "wander" | "gameMode" | "language">>) {
   Object.assign(config, patch);
+  applyLanguage(config.language);
   for (const p of pets) p.applySettings(config);
   applyGameMode();
   await saveConfig(config);
@@ -99,7 +103,11 @@ export async function startRace(task: string) {
   const idle = pets.filter((p) => !p.controller.busy);
   if (racing || idle.length < 2) {
     const p = pets[0]!;
-    p.controller.brain.say(idle.length < 2 ? "要兩隻以上閒著的寵物才能比賽喔(選單 → 新增寵物)" : "比賽進行中!");
+    p.controller.brain.say(
+      idle.length < 2
+        ? t("要兩隻以上閒著的寵物才能比賽喔(選單 → 新增一隻寵物)", "A race needs two idle pets (menu → Add a pet)")
+        : t("比賽進行中!", "The race is still on!"),
+    );
     p.controller.tick();
     return;
   }
@@ -118,10 +126,15 @@ export async function startRace(task: string) {
 async function followClaude(on: boolean) {
   try {
     await (on ? claude.turnOn() : claude.turnOff());
-    pets[0]?.controller.say(on ? "接好了!去用 Claude Code 吧,我會跟著演" : "好,我不看你的 Claude Code 了");
+    pets[0]?.controller.say(
+      on
+        ? t("接好了!去用 Claude Code 吧,我會跟著演", "All set! Go use Claude Code and I'll act it out")
+        : t("好,我不看你的 Claude Code 了", "Okay, I'll stop watching your Claude Code"),
+    );
   } catch (err) {
     log(`Claude Code hooks: ${err}`);
-    dialog.showErrorBox("Kanban Musume", `沒有改成功,Claude Code 的設定維持原樣。\n\n${err instanceof Error ? err.message : String(err)}`);
+    const failed = t("沒有改成功,Claude Code 的設定維持原樣。", "That didn't work. Your Claude Code settings are unchanged.");
+    dialog.showErrorBox("Kanban Musume", `${failed}\n\n${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -131,12 +144,16 @@ async function offerClaude() {
   const { response } = await dialog.showMessageBox({
     type: "question",
     title: "Kanban Musume",
-    message: "要讓角色跟著你平常用的 Claude Code 演嗎?",
-    detail:
+    message: t("要讓角色跟著你平常用的 Claude Code 演嗎?", "Should your pet act out the Claude Code you already use?"),
+    detail: t(
       `Claude 讀檔她就看書,改程式她就打字,要你准許時她會舉牌問你。\n\n` +
-      `這會在 ${claudeSettingsPath()} 加上幾個 hooks(原檔會先備份,你原本的設定不變)。` +
-      `你的提示詞和檔案內容不會傳給桌寵。之後可以在右鍵選單關掉。`,
-    buttons: ["好", "先不要"],
+        `這會在 ${claudeSettingsPath()} 加上幾個 hooks(原檔會先備份,你原本的設定不變)。` +
+        `你的提示詞和檔案內容不會傳給桌寵。之後可以在右鍵選單關掉。`,
+      `When Claude reads a file she reads a book, when it edits code she types, and when it needs your permission she holds up a sign.\n\n` +
+        `This adds a few hooks to ${claudeSettingsPath()} (the file is backed up first, and your own settings stay as they are). ` +
+        `Your prompts and file contents are not sent to the pet. You can turn this off later in the right-click menu.`,
+    ),
+    buttons: [t("好", "Yes"), t("先不要", "Not now")],
     defaultId: 0,
     cancelId: 1,
   });
@@ -150,45 +167,52 @@ async function setSkin(pet: PetWindow, id: string) {
   await saveConfig(config);
 }
 
-async function petMenu(pet: PetWindow): Promise<MenuItemConstructorOptions[]> {
+export async function petMenu(pet: PetWindow): Promise<MenuItemConstructorOptions[]> {
   const c = pet.controller;
   const skins = await listSkins(skinDirs());
   return [
-    { label: `${pet.profile.name}(${pet.profile.agent})`, enabled: false },
-    { label: "餵任務…", click: () => pet.send("pet:open-input", "feed") },
-    { label: "示範表演 (/demo)", enabled: !c.busy, click: () => void c.feed("/demo") },
-    { label: "示範失敗 (/fail)", enabled: !c.busy, click: () => void c.feed("/fail") },
-    { label: "接力賽示範 (/flow)", enabled: !c.busy, click: () => void c.feed("/flow /demo >> /demo") },
-    { label: "取消目前任務", enabled: c.busy, click: () => void c.cancel() },
+    { label: t(`${pet.profile.name}(${pet.profile.agent})`, `${pet.profile.name} (${pet.profile.agent})`), enabled: false },
+    { label: t("餵任務…", "Give a task…"), click: () => pet.send("pet:open-input", "feed") },
+    { label: t("示範表演 (/demo)", "Play a demo (/demo)"), enabled: !c.busy, click: () => void c.feed("/demo") },
+    { label: t("示範失敗 (/fail)", "Play a failure (/fail)"), enabled: !c.busy, click: () => void c.feed("/fail") },
+    { label: t("接力賽示範 (/flow)", "Play a relay (/flow)"), enabled: !c.busy, click: () => void c.feed("/flow /demo >> /demo") },
+    { label: t("取消目前任務", "Cancel the current task"), enabled: c.busy, click: () => void c.cancel() },
     {
-      label: "外表",
+      label: t("外表", "Look"),
       submenu: [
         ...skins.map(
           (s): MenuItemConstructorOptions => ({
-            label: s.type === "pixel" ? s.name : `${s.name}(${s.type === "atlas" ? "角色包" : "圖片"})`,
+            label: s.type === "pixel" ? s.name : t(`${s.name}(${s.type === "atlas" ? "角色包" : "圖片"})`, `${s.name} (${s.type === "atlas" ? "pet pack" : "pictures"})`),
             type: "radio",
             checked: pet.skin.id === s.id,
             click: () => void setSkin(pet, s.id),
           }),
         ),
         { type: "separator" },
-        { label: "打開外表資料夾…", click: () => void openSkinsFolder() },
+        { label: t("打開外表資料夾…", "Open the looks folder…"), click: () => void openSkinsFolder() },
       ],
     },
-    { label: "寵物日記", click: () => pet.send("pet:show-diary", c.diary) },
-    { label: "睡覺", click: () => c.interact("sleep") },
-    { label: "叫醒", click: () => c.interact("wake") },
-    ...(pet.index > 0 ? [{ label: "送走這隻", click: () => void removePet(pet) }] : []),
+    { label: t("寵物日記", "Diary"), click: () => pet.send("pet:show-diary", c.diary) },
+    { label: t("睡覺", "Sleep"), click: () => c.interact("sleep") },
+    { label: t("叫醒", "Wake up"), click: () => c.interact("wake") },
+    ...(pet.index > 0 ? [{ label: t("送走這隻", "Send this pet away"), click: () => void removePet(pet) }] : []),
   ];
 }
 
-async function appMenu(): Promise<MenuItemConstructorOptions[]> {
+/** Each language under its own name, so you can find yours from the other one. */
+const LANGUAGES = (): [LangSetting, string][] => [
+  ["auto", t("跟著系統", "Same as the system")],
+  ["zh-TW", "繁體中文"],
+  ["en", "English"],
+];
+
+export async function appMenu(): Promise<MenuItemConstructorOptions[]> {
   return [
-    { label: "跟著我的 Claude Code 演", type: "checkbox", checked: await claude.isOn(), click: (i) => void followClaude(i.checked) },
-    { label: "比賽:同一個任務丟給全部…", enabled: !racing, click: () => pets[0]?.send("pet:open-input", "race") },
-    { label: "新增一隻寵物", click: () => void addPet() },
+    { label: t("跟著我的 Claude Code 演", "Follow my Claude Code"), type: "checkbox", checked: await claude.isOn(), click: (i) => void followClaude(i.checked) },
+    { label: t("比賽:同一個任務丟給全部…", "Race: one task for every pet…"), enabled: !racing, click: () => pets[0]?.send("pet:open-input", "race") },
+    { label: t("新增一隻寵物", "Add a pet"), click: () => void addPet() },
     {
-      label: "大小",
+      label: t("大小", "Size"),
       submenu: SCALES.map((s) => ({
         label: `${Math.round(s * 100)}%`,
         type: "radio" as const,
@@ -196,10 +220,10 @@ async function appMenu(): Promise<MenuItemConstructorOptions[]> {
         click: () => void updateSettings({ scale: s }),
       })),
     },
-    { label: "永遠在最上層", type: "checkbox", checked: config.alwaysOnTop, click: (i) => void updateSettings({ alwaysOnTop: i.checked }) },
-    { label: "唸出台詞 (TTS)", type: "checkbox", checked: config.tts, click: (i) => void updateSettings({ tts: i.checked }) },
+    { label: t("永遠在最上層", "Always on top"), type: "checkbox", checked: config.alwaysOnTop, click: (i) => void updateSettings({ alwaysOnTop: i.checked }) },
+    { label: t("唸出台詞 (TTS)", "Read lines aloud (TTS)"), type: "checkbox", checked: config.tts, click: (i) => void updateSettings({ tts: i.checked }) },
     {
-      label: "自由走動・互動",
+      label: t("自由走動・互動", "Wander and chat"),
       type: "checkbox",
       checked: config.wander,
       click: (i) => {
@@ -208,15 +232,26 @@ async function appMenu(): Promise<MenuItemConstructorOptions[]> {
       },
     },
     {
-      label: process.platform === "win32" ? "玩遊戲時縮到角落" : "玩遊戲時縮到角落(只支援 Windows)",
+      label: process.platform === "win32"
+          ? t("玩遊戲時縮到角落", "Shrink into a corner during games")
+          : t("玩遊戲時縮到角落(只支援 Windows)", "Shrink into a corner during games (Windows only)"),
       type: "checkbox",
       checked: config.gameMode,
       enabled: process.platform === "win32",
       click: (i) => void updateSettings({ gameMode: i.checked }),
     },
-    { label: "打開設定資料夾…", click: () => void shell.openPath(dirname(skinsDir())) },
+    {
+      label: "Language / 語言",
+      submenu: LANGUAGES().map(([value, label]) => ({
+        label,
+        type: "radio" as const,
+        checked: config.language === value,
+        click: () => void updateSettings({ language: value }),
+      })),
+    },
+    { label: t("打開設定資料夾…", "Open the settings folder…"), click: () => void shell.openPath(dirname(skinsDir())) },
     { type: "separator" },
-    { label: "離開", click: () => app.quit() },
+    { label: t("離開", "Quit"), click: () => app.quit() },
   ];
 }
 
@@ -269,7 +304,9 @@ function wireIpc() {
 }
 
 async function boot() {
+  applyLanguage("auto"); // a first run names its pet while loading the config
   config = await loadConfig();
+  applyLanguage(config.language);
   for (let i = 0; i < config.pets.length; i++) await spawnPet(i);
   wireIpc();
 

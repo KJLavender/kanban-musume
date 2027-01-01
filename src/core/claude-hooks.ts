@@ -4,6 +4,7 @@
 
 import { basename } from "node:path";
 import type { PermissionAnswer, PetEvent, ToolKind } from "./events.js";
+import { t } from "./i18n.js";
 
 /** What src/hook/kanban-musume-hook.mjs sends. */
 export type HookMessage = {
@@ -150,7 +151,7 @@ export class ClaudeSessions {
     const s = this.session(m);
     switch (m.event) {
       case "SessionStart":
-        if (!s.active && (m.source === "startup" || m.source === "resume")) this.pick(s)?.greet("Claude Code 開工啦,我在旁邊看著 👀");
+        if (!s.active && (m.source === "startup" || m.source === "resume")) this.pick(s)?.greet(t("Claude Code 開工啦,我在旁邊看著 👀", "Claude Code is up. I'm watching 👀"));
         return;
       case "UserPromptSubmit":
         this.start(s);
@@ -202,7 +203,7 @@ export class ClaudeSessions {
     if (!performer) return Promise.resolve("defer");
     const ask = describeHookPermission(m);
     if (!ask) {
-      performer.say("Claude 在終端機等你回答喔");
+      performer.say(t("Claude 在終端機等你回答喔", "Claude is waiting for your answer in the terminal"));
       return Promise.resolve("defer");
     }
     const sign = { call: callKey(m), subagent: m.subagent, lower: new AbortController() };

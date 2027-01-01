@@ -11,7 +11,7 @@ import { CODEX_ATLAS, listSkins } from "../core/skins.js";
 import { HOOK_SCRIPT } from "../core/claude-settings.js";
 import { petHome, skinDirs, skinsDir } from "./config.js";
 import { perform } from "./ambient-driver.js";
-import { addPet, claude, config, log, pets, startRace, updateSettings } from "./main.js";
+import { addPet, appMenu, claude, config, log, petMenu, pets, startRace, updateSettings } from "./main.js";
 import { WIN_H, WIN_W, type PetWindow } from "./pet-window.js";
 
 const outDir = join(process.cwd(), "smoke-out");
@@ -378,6 +378,67 @@ async function scenarioAmbient() {
   a.controller.brain.resolvePermission("amb", "allow", Date.now());
 }
 
+/** Switch to English while running: menus, sign, stats, input box and diary, with no Chinese left. */
+async function scenarioEnglish(pet: PetWindow) {
+  await sleep(4500); // let earlier reactions settle
+  await updateSettings({ language: "en" });
+  await pet.setSkin("noren", log);
+  await sleep(300);
+  const chinese = /[\u3040-\u30ff\u4e00-\u9fff]/;
+  type Item = { label?: string; submenu?: unknown };
+  const labels = (items: Item[]): string[] =>
+    items.flatMap((i) => [i.label ?? "", ...(Array.isArray(i.submenu) ? labels(i.submenu as Item[]) : [])]);
+  // The language menu shows each language in its own name; the test skins have Chinese names.
+  const menu = labels([...(await petMenu(pet)), ...(await appMenu())].filter((i) => !i.label?.startsWith("Language")));
+  const left = menu.filter((l) => chinese.test(l) && !l.startsWith("測試") && !l.startsWith(pet.profile.name));
+  check("english: the menus have no Chinese left", left.length === 0 && menu.includes("Quit"), left.join(" | "));
+
+  pet.controller.brain.askPermission({ id: "en-sign", title: "Edit src/utils.ts", detail: "line\n".repeat(12), deadline: Date.now() + 60_000 });
+  pet.controller.tick();
+  await sleep(700);
+  await evalIn(pet, `document.getElementById("stats").classList.remove("hidden")`);
+  await shot(pet, "english-sign", 0);
+  const fits = () => evalIn<boolean>(
+    pet,
+    `[...document.querySelectorAll(".sign-row > *")].every((e) => e.offsetHeight < 36 && e.scrollWidth <= e.clientWidth + 1)
+      && document.querySelector(".sign-row").scrollWidth <= document.querySelector(".sign-row").clientWidth`,
+  );
+  const withTimer = await fits();
+  pet.controller.brain.askPermission({ id: "en-sign-2", title: "my-app:Bash", detail: "$ npm test", deadline: Date.now() + 60_000, inTerminal: true });
+  pet.controller.tick();
+  await shot(pet, "english-sign-terminal", 300);
+  const inTerminal = await fits();
+  check("english: the sign's buttons and timer fit on one line", withTimer && inTerminal, `timer ${withTimer}, terminal ${inTerminal}`);
+  pet.controller.brain.resolvePermission("en-sign-2", "allow", Date.now());
+  pet.controller.tick();
+  pet.send("pet:show-diary", []);
+  pet.send("pet:open-input", "feed");
+  await shot(pet, "english-diary-input", 300);
+  const text = await evalIn<string>(
+    pet,
+    // not the name tag (names stay as they were saved), nor the hidden bubble with a line from before the switch
+    `(() => { const c = document.getElementById("stage").cloneNode(true); c.querySelector("#name-tag").remove(); c.querySelector("#bubble").remove();
+      return c.textContent + c.querySelector("#feed-input").placeholder; })()`,
+  );
+  check("english: the window has no Chinese left", !chinese.test(text) && text.includes("Allow"), text.replace(/\s+/g, " "));
+  await evalIn(pet, `document.getElementById("diary").classList.add("hidden"); document.getElementById("stats").classList.add("hidden"); document.getElementById("feed-input").blur()`);
+
+  const said = new Set<string>();
+  const timer = setInterval(() => said.add(pet.controller.brain.snapshot().line ?? ""), 50);
+  answerPolicy = "allow";
+  await pet.controller.feed("/demo", { demoSpeed: 4 });
+  await sleep(300);
+  clearInterval(timer);
+  await shot(pet, "english-done", 0);
+  said.delete("");
+  check("english: a whole demo is spoken in English", said.size > 2 && ![...said].some((l) => chinese.test(l)), [...said].join(" | "));
+  await updateSettings({ language: "zh-TW" });
+  await sleep(300);
+  const back = await evalIn<string>(pet, `document.getElementById("allow").textContent`);
+  check("english: switching back to Chinese works too", back === "准", back);
+  await pet.setSkin("chick", log);
+}
+
 /** Runs the installed hook script like Claude Code does, and returns what it prints. */
 function runHook(event: string, extra: object = {}): Promise<string> {
   const { KANBAN_MUSUME_PET: _, ...env } = process.env;
@@ -453,6 +514,7 @@ export async function runSmoke() {
   await mkdir(outDir, { recursive: true });
   const pet = pets[0]!;
   await pet.loaded;
+  await updateSettings({ language: "zh-TW" }); // whatever this machine speaks, the checks below read Chinese
   const answering = setInterval(autoAnswer, 100);
   const scenarios: [string, () => Promise<void>][] = [
     ["poses", () => scenarioPoses(pet)],
@@ -466,6 +528,7 @@ export async function runSmoke() {
     ["ambient", () => scenarioAmbient()],
     ["claude code", () => scenarioClaudeCode(pet)],
     ["game mode", () => scenarioGameMode(pet)],
+    ["english", () => scenarioEnglish(pet)],
   ];
   // ACP_PET_SMOKE_ONLY="poses,tts": run just these, so several runs can share the work.
   const only = process.env.ACP_PET_SMOKE_ONLY?.split(",");

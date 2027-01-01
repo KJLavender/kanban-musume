@@ -14,6 +14,7 @@ import {
   uninstallHooks,
 } from "../core/claude-settings.js";
 import { startHookServer, type HookServer } from "../core/hook-server.js";
+import { t } from "../core/i18n.js";
 import { petHome } from "./config.js";
 
 /** First line a command prints for --version; null if it can't run. */
@@ -62,7 +63,7 @@ export class ClaudeWatch {
 
   async turnOn(): Promise<void> {
     const [node, claude] = await Promise.all([version("node"), version("claude")]);
-    if (!node) throw new Error("找不到 node 指令,Claude Code 沒辦法通知桌寵");
+    if (!node) throw new Error(t("找不到 node 指令,Claude Code 沒辦法通知桌寵", "Could not find the node command, which Claude Code needs to reach the pet."));
     await this.listen();
     await installHooks(claudeSettingsPath(), this.script, supportsInterrupt(claude));
     this.log(`Claude Code hooks added to ${claudeSettingsPath()} (claude ${claude ?? "not found"})`);
