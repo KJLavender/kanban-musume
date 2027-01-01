@@ -23,7 +23,12 @@ She appears in the bottom-right corner. Right-click her for the next character, 
 
 The desktop pet shows what a coding agent is doing right now. When the agent reads a file, the pet reads a book. When it edits code, the pet types. When it needs your approval for something risky, the pet holds up a sign with Allow and Deny buttons.
 
-It works with agents that speak [ACP](https://agentclientprotocol.com) (the Agent Client Protocol, a standard way for programs to talk to coding agents), such as Claude Code (the default), Codex or Gemini CLI. The pet doesn't chat and doesn't guess from logs. It reads the agent's real `session/update` events and acts each one out as it arrives.
+There are two ways to give her something to act out:
+
+- Keep using Claude Code the way you do now, in a terminal or an editor. She follows along. See [Follow your own Claude Code](#follow-your-own-claude-code).
+- Give her a task yourself. She starts an agent and shows its work.
+
+For tasks you give her, she works with agents that speak [ACP](https://agentclientprotocol.com) (the Agent Client Protocol, a standard way for programs to talk to coding agents), such as Claude Code (the default), Codex or Gemini CLI. The pet doesn't chat and doesn't guess from logs. It reads the agent's real events and acts each one out as it arrives.
 
 <p align="center">
   <img src="docs/pets/hikari.gif" width="192" height="208" alt="Hikari">
@@ -68,7 +73,23 @@ npm start         # the real thing
 
 Both commands build the app first, then open it with Electron.
 
-Controls:
+### Follow your own Claude Code
+
+The first time you run `npm start`, the pet asks whether to follow your Claude Code. Say yes, then use Claude Code as usual. If she doesn't react, start a new Claude Code session. You can switch this on and off later with the 跟著我的 Claude Code 演 menu item.
+
+It uses [hooks](https://code.claude.com/docs/en/hooks), commands that Claude Code runs at each step. What to expect:
+
+- When Claude Code asks for permission in the terminal, the pet holds up the same question. Answer in either place; the first answer counts. If you don't answer, the sign goes away after 60 seconds (`permissionTimeoutSec`) and the terminal keeps waiting. The pet never says yes or no for you.
+- If you say yes in the terminal, Claude Code doesn't tell the pet right away, so the sign can stay up until the command finishes or the 60 seconds are over.
+- Questions with several options, plans, and very long commands are left to the terminal.
+- With several pets, sessions that run at the same time are spread over them.
+- If the pet isn't running, nothing happens and Claude Code works as before.
+
+What it changes: it adds hooks to `~/.claude/settings.json` and keeps your other settings and hooks. The previous version is saved next to it as `settings.json.kanban-musume.bak`. Switching the menu item off removes the hooks again. The pet gets file names, commands, web addresses and the folder name, which stay on your computer. It doesn't get your prompts, Claude's replies, file contents or command output. The exception is a permission request, where it gets everything the sign has to show you.
+
+You need `node` on your PATH. Pressing Esc in Claude Code is noticed from version 2.1.335 on; with an older version the pet may keep thinking for up to 10 minutes. This has been tried on Windows only.
+
+### Controls
 
 - Click the pet to pet it. Where you click matters: a pat on the head makes it happy, a poke on the cheek gets a pout, and five clicks in a few seconds make it sulk. Double-click to open the task box. Drag to move it.
 - Right-click the pet, or click the tray icon, for the menu.
@@ -81,7 +102,7 @@ What you can type in the task box:
 | `/demo`, `/fail` | scripted turns, one success and one failure |
 | `/flow step one >> step two >> step three` | a relay: the steps run one after another in the same session, with a "2/3" badge. It stops at the first step that fails |
 
-The menu text is in Chinese. The main items are: 餵任務 (give a task), 示範表演 (demo), 外表 (looks), 寵物日記 (diary), 睡覺 (sleep), 比賽 (race), 新增一隻寵物 (add a pet), 大小 (size), 永遠在最上層 (always on top), 唸出台詞 (read aloud), 自由走動・互動 (wander), 離開 (quit).
+The menu text is in Chinese. The main items are: 跟著我的 Claude Code 演 (follow my Claude Code), 餵任務 (give a task), 示範表演 (demo), 外表 (looks), 寵物日記 (diary), 睡覺 (sleep), 比賽 (race), 新增一隻寵物 (add a pet), 大小 (size), 永遠在最上層 (always on top), 唸出台詞 (read aloud), 自由走動・互動 (wander), 離開 (quit).
 
 ## Hikari and Nozomi
 
@@ -238,7 +259,7 @@ On first launch the app writes `~/.acp-pet/config.json`:
 
 acpx is not a sandbox, so the pet adds its own guard rails:
 
-- Permissions fail closed. Read, search and think are allowed automatically. Anything else (edit, execute, fetch and so on) needs you to click Allow. If you don't answer before the timeout, it is denied.
+- Permissions fail closed. Read, search and think are allowed automatically. Anything else (edit, execute, fetch and so on) needs you to click Allow. If you don't answer before the timeout, it is denied. This is for tasks you give the pet. For your own Claude Code sessions the pet decides nothing by itself, see [above](#follow-your-own-claude-code).
 - acpx's client-side file and terminal callbacks are turned off, so `request_permission`, and with it the pet's sign, is the only gate.
 - Each pet's `workspace` must be a dedicated folder. The app refuses your home directory, a drive root, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config` and `~/.acp-pet`.
 - `/flow` relays run on the pet's own session and not on acpx's `FlowRunner`, because `FlowRunner` has no permission callback and would skip the sign.
@@ -255,6 +276,10 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | File | What it does |
 |---|---|
 | `src/core/acp-source.ts` | The only file that touches acpx. acpx is pre-1.0, so the coupling stays in one place |
+| `src/hook/kanban-musume-hook.mjs` | The script Claude Code runs on each hook. Sends a short summary to the pet and never gets in Claude's way |
+| `src/core/hook-server.ts` | Receives those summaries. Only reachable from this computer, and needs a random token |
+| `src/core/claude-hooks.ts` | Turns hook events into pet events and decides which pet follows which session |
+| `src/core/claude-settings.ts` | Adds and removes the hooks in Claude Code's `settings.json` |
 | `src/core/brain.ts` | State machine: maps events to poses and tracks the pet's stats. It has no clock of its own, so it is deterministic |
 | `src/core/permission.ts` | Permission gate that fails closed, with a timeout |
 | `src/core/controller.ts` | Wires one pet together, plus relay runs. No Electron code |

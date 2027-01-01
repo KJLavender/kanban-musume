@@ -1,10 +1,13 @@
-import { app, ipcMain, Menu, nativeImage, shell, Tray, type IpcMainEvent, type MenuItemConstructorOptions } from "electron";
+import { app, dialog, ipcMain, Menu, nativeImage, shell, Tray, type IpcMainEvent, type MenuItemConstructorOptions } from "electron";
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { claudeSettingsPath } from "../core/claude-settings.js";
 import { runRace } from "../core/race.js";
 import { startAmbient } from "./ambient-driver.js";
+import { ClaudeWatch } from "./claude-watch.js";
 import { startGameWatch, type GameWatch } from "./game-watch.js";
 import { listSkins } from "../core/skins.js";
 import {
@@ -28,6 +31,10 @@ const DEMO = args.has("--demo");
 // Smoke runs must never touch the real save file.
 if (SMOKE && !process.env.ACP_PET_HOME) process.env.ACP_PET_HOME = join(tmpdir(), `acp-pet-smoke-${process.pid}`);
 
+// Agents the pets start are Claude Code too, and would run the user's hooks.
+// This tells the hook script to skip them: they already report over ACP.
+process.env.KANBAN_MUSUME_PET = "1";
+
 export const log = (msg: string) => console.log(`[pet] ${msg}`);
 
 export let config: PetConfig;
@@ -35,6 +42,7 @@ export const pets: PetWindow[] = [];
 let tray: Tray | null = null;
 let racing = false;
 let watch: GameWatch | null = null;
+export const claude = new ClaudeWatch(() => pets.map((p) => p.controller), join(here, "kanban-musume-hook.mjs"), log);
 
 /** Game mode on/off for every pet, if the user hasn't switched the feature off. */
 function applyGameMode() {
@@ -107,6 +115,36 @@ export async function startRace(task: string) {
   }
 }
 
+async function followClaude(on: boolean) {
+  try {
+    await (on ? claude.turnOn() : claude.turnOff());
+    pets[0]?.controller.say(on ? "接好了!去用 Claude Code 吧,我會跟著演" : "好,我不看你的 Claude Code 了");
+  } catch (err) {
+    log(`Claude Code hooks: ${err}`);
+    dialog.showErrorBox("Kanban Musume", `沒有改成功,Claude Code 的設定維持原樣。\n\n${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** Asked once, and only if Claude Code has been used here: it edits a file that isn't ours. */
+async function offerClaude() {
+  if (config.claudeCodeAsked || !existsSync(dirname(claudeSettingsPath()))) return;
+  const { response } = await dialog.showMessageBox({
+    type: "question",
+    title: "Kanban Musume",
+    message: "要讓角色跟著你平常用的 Claude Code 演嗎?",
+    detail:
+      `Claude 讀檔她就看書,改程式她就打字,要你准許時她會舉牌問你。\n\n` +
+      `這會在 ${claudeSettingsPath()} 加上幾個 hooks(原檔會先備份,你原本的設定不變)。` +
+      `你的提示詞和檔案內容不會傳給桌寵。之後可以在右鍵選單關掉。`,
+    buttons: ["好", "先不要"],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  config.claudeCodeAsked = true;
+  await saveConfig(config);
+  if (response === 0) await followClaude(true);
+}
+
 async function setSkin(pet: PetWindow, id: string) {
   await pet.setSkin(id, log);
   await saveConfig(config);
@@ -144,8 +182,9 @@ async function petMenu(pet: PetWindow): Promise<MenuItemConstructorOptions[]> {
   ];
 }
 
-function appMenu(): MenuItemConstructorOptions[] {
+async function appMenu(): Promise<MenuItemConstructorOptions[]> {
   return [
+    { label: "跟著我的 Claude Code 演", type: "checkbox", checked: await claude.isOn(), click: (i) => void followClaude(i.checked) },
     { label: "比賽:同一個任務丟給全部…", enabled: !racing, click: () => pets[0]?.send("pet:open-input", "race") },
     { label: "新增一隻寵物", click: () => void addPet() },
     {
@@ -188,7 +227,7 @@ async function openSkinsFolder() {
 
 async function trayMenu() {
   const perPet = await Promise.all(pets.map(async (p) => ({ label: p.profile.name, submenu: await petMenu(p) })));
-  return Menu.buildFromTemplate([...perPet, { type: "separator" }, ...appMenu()]);
+  return Menu.buildFromTemplate([...perPet, { type: "separator" }, ...(await appMenu())]);
 }
 
 /** 16×16 yellow dot drawn in code so the repo needs no binary assets. */
@@ -225,7 +264,7 @@ function wireIpc() {
   ipcMain.on("pet:context-menu", async (e) => {
     const pet = petFor(e);
     if (!pet) return;
-    Menu.buildFromTemplate([...(await petMenu(pet)), { type: "separator" }, ...appMenu()]).popup({ window: pet.win });
+    Menu.buildFromTemplate([...(await petMenu(pet)), { type: "separator" }, ...(await appMenu())]).popup({ window: pet.win });
   });
 }
 
@@ -240,7 +279,10 @@ async function boot() {
     tray.on("click", async () => tray?.popUpContextMenu(await trayMenu()));
   }
 
-  setInterval(() => pets.forEach((p) => p.controller.tick()), 250);
+  setInterval(() => {
+    claude.tick();
+    pets.forEach((p) => p.controller.tick());
+  }, 250);
   setInterval(() => pets.forEach((p) => void p.persist()), 30_000);
   // Smoke runs drive ambient scenes themselves; random strolls would break their checks.
   if (!SMOKE) {
@@ -258,7 +300,11 @@ async function boot() {
   if (SMOKE) {
     const { runSmoke } = await import("./smoke.js");
     void runSmoke();
-  } else if (DEMO) void pets[0]!.loaded.then(() => setTimeout(() => void pets[0]!.controller.feed("/demo"), 800));
+    return;
+  }
+  if (await claude.isOn()) await claude.listen().catch((err) => log(`Claude Code hooks: ${err}`));
+  else if (!DEMO) void offerClaude();
+  if (DEMO) void pets[0]!.loaded.then(() => setTimeout(() => void pets[0]!.controller.feed("/demo"), 800));
 }
 
 if (!SMOKE && !app.requestSingleInstanceLock()) app.quit();
@@ -270,7 +316,7 @@ else {
     quitting = true;
     e.preventDefault();
     watch?.stop();
-    void Promise.allSettled(pets.map((p) => p.dispose())).then(() => app.quit());
+    void Promise.allSettled([claude.close(), ...pets.map((p) => p.dispose())]).then(() => app.quit());
   });
   app.on("window-all-closed", () => app.quit());
 }

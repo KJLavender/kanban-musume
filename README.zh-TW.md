@@ -23,7 +23,12 @@ Kanban Musume(看板娘)把動漫角色放到你的程式碼旁邊。在 VS Code
 
 桌面寵物會即時演出 coding agent 正在做的事。agent 在讀檔案,寵物就翻書;agent 在改程式,寵物就打字;agent 要做有風險的事、需要你同意時,寵物會舉一塊寫著「准」和「不准」的牌子跑過來問你。
 
-它支援講 [ACP](https://agentclientprotocol.com)(Agent Client Protocol,程式與 coding agent 溝通的標準協定)的 agent,例如 Claude Code（預設）、Codex 或 Gemini CLI。寵物不聊天,也不靠讀 log 猜。它直接讀 agent 真實的 `session/update` 事件,事件一來就演出來。
+有兩種方式讓她有戲可演:
+
+- 照你平常的方式在終端機或編輯器用 Claude Code,她會跟著演。見[跟著你平常用的 Claude Code](#跟著你平常用的-claude-code)。
+- 直接給她任務,她會自己啟動一個 agent,演出工作過程。
+
+直接給任務時,它支援講 [ACP](https://agentclientprotocol.com)(Agent Client Protocol,程式與 coding agent 溝通的標準協定)的 agent,例如 Claude Code（預設）、Codex 或 Gemini CLI。寵物不聊天,也不靠讀 log 猜。它直接讀 agent 真實的事件,事件一來就演出來。
 
 <p align="center">
   <img src="docs/pets/hikari.gif" width="192" height="208" alt="ヒカリ Hikari">
@@ -68,7 +73,23 @@ npm start         # 正式使用
 
 兩個指令都會先 build,再用 Electron 開啟。
 
-操作方式:
+### 跟著你平常用的 Claude Code
+
+第一次執行 `npm start` 時,寵物會問你要不要跟著你的 Claude Code 演。按「好」,然後照常使用 Claude Code。如果她沒有反應,請重新開一個 Claude Code session。之後可以用選單的「跟著我的 Claude Code 演」開關。
+
+它用的是 [hooks](https://code.claude.com/docs/en/hooks),也就是 Claude Code 每做一步就會執行的指令。實際情況如下:
+
+- Claude Code 在終端機問你要不要准許時,寵物會舉牌問同一件事。在哪邊回答都可以,先答的算數。沒有回答的話,牌子 60 秒後收起來(`permissionTimeoutSec`),終端機會繼續等你。寵物不會替你決定准或不准。
+- 如果你在終端機按了准,Claude Code 不會馬上告訴寵物,所以牌子可能會舉到指令跑完,或 60 秒到為止。
+- 有好幾個選項的問題、計畫審核、很長的指令,都留給終端機處理。
+- 有多隻寵物時,同時進行的 session 會分給不同的寵物。
+- 寵物沒開的時候什麼事都不會發生,Claude Code 照常運作。
+
+它會改什麼:在 `~/.claude/settings.json` 加上 hooks,你其他的設定和 hooks 會保留。改之前的版本存在旁邊的 `settings.json.kanban-musume.bak`。把選單項目關掉就會移除這些 hooks。寵物會收到檔名、指令、網址和資料夾名稱,這些都只留在你的電腦上。它不會收到你的提示詞、Claude 的回覆、檔案內容或指令輸出。例外是請求准許的時候,牌子上要給你看的內容它都會收到。
+
+需要 PATH 裡有 `node`。Claude Code 2.1.335 以上才會通知「你按了 Esc」;舊版的話,寵物可能會繼續思考最多 10 分鐘。目前只在 Windows 上試過。
+
+### 操作方式
 
 - 單擊寵物摸摸牠。點的位置不同,反應也不同:摸頭會開心,戳臉頰會嘟嘴,幾秒內連點五下會生氣。雙擊開啟任務框,拖曳可以移動位置。
 - 在寵物上按右鍵,或點托盤圖示,開啟選單。
@@ -81,7 +102,7 @@ npm start         # 正式使用
 | `/demo`、`/fail` | 腳本演出,一次成功、一次失敗 |
 | `/flow 第一步 >> 第二步 >> 第三步` | 接力賽:各步驟在同一個 session 裡依序執行,畫面上有「2/3」徽章。哪一步失敗就停 |
 
-選單的主要項目:餵任務、示範表演、外表、寵物日記、睡覺、比賽、新增一隻寵物、大小、永遠在最上層、唸出台詞 (TTS)、自由走動・互動、離開。
+選單的主要項目:跟著我的 Claude Code 演、餵任務、示範表演、外表、寵物日記、睡覺、比賽、新增一隻寵物、大小、永遠在最上層、唸出台詞 (TTS)、自由走動・互動、離開。
 
 ## ヒカリ與ノゾミ
 
@@ -238,7 +259,7 @@ python scripts/pets/make_orca_bundle.py      # 為每個圖片角色產生 dist-
 
 acpx 不是沙箱,所以寵物自己加了幾道防護:
 
-- 權限預設拒絕。讀取、搜尋、思考會自動放行。其他動作(編輯、執行、fetch 等)都要你按「准」。逾時沒回應就視為拒絕。
+- 權限預設拒絕。讀取、搜尋、思考會自動放行。其他動作(編輯、執行、fetch 等)都要你按「准」。逾時沒回應就視為拒絕。這是指你直接給寵物的任務;你自己開的 Claude Code session,寵物不會自己做任何決定,見[上面](#跟著你平常用的-claude-code)。
 - acpx 的 client 端檔案與終端機 callback 都關掉了,所以 `request_permission`,也就是寵物舉的牌子,是唯一的關卡。
 - 每隻寵物的 `workspace` 必須是專用資料夾。程式會拒絕你的家目錄、磁碟根目錄、`~/.ssh`、`~/.aws`、`~/.gnupg`、`~/.config` 和 `~/.acp-pet`。
 - `/flow` 接力賽是跑在寵物自己的 session 上,而不是 acpx 的 `FlowRunner`,因為 `FlowRunner` 沒有權限 callback,會繞過牌子。
@@ -255,6 +276,10 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | 檔案 | 用途 |
 |---|---|
 | `src/core/acp-source.ts` | 唯一接觸 acpx 的檔案。acpx 還沒到 1.0,所以把耦合集中在一處 |
+| `src/hook/kanban-musume-hook.mjs` | Claude Code 每次觸發 hook 時執行的腳本。把簡短摘要傳給寵物,不會妨礙 Claude |
+| `src/core/hook-server.ts` | 接收這些摘要。只有這台電腦連得到,而且要有隨機產生的 token |
+| `src/core/claude-hooks.ts` | 把 hook 事件轉成寵物的事件,並決定哪隻寵物跟哪個 session |
+| `src/core/claude-settings.ts` | 在 Claude Code 的 `settings.json` 加上和移除 hooks |
 | `src/core/brain.ts` | 狀態機:把事件對應成動作,並記錄寵物的數值。它自己沒有時鐘,所以行為是確定的 |
 | `src/core/permission.ts` | 預設拒絕的權限閘門,有逾時 |
 | `src/core/controller.ts` | 把一隻寵物接起來,也負責接力賽。不含 Electron 程式碼 |

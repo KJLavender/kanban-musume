@@ -4,7 +4,7 @@
 
 import type { TouchZone } from "./lines.js";
 import { PetBrain, type BrainOptions } from "./brain.js";
-import type { DiaryEntry, PermissionDecision, PetEvent, PetSnapshot, ToolKind, TurnOutcome } from "./events.js";
+import type { DiaryEntry, PermissionAnswer, PermissionDecision, PetEvent, PetSnapshot, ToolKind, TurnOutcome } from "./events.js";
 import { demoScript, failingScript, runScript } from "./fake-source.js";
 import { relayLine } from "./lines.js";
 import { PermissionGate } from "./permission.js";
@@ -59,17 +59,25 @@ export class PetController {
       now: this.now,
       onAsk: (ask) => {
         this.log(`permission? ${ask.title} ${ask.detail ?? ""}`);
-        this.brain.askPermission(ask);
+        this.showNextAsk();
         this.tick();
       },
       onSettled: (id, decision, reason) => {
         this.log(`permission ${id} → ${decision} (${reason})`);
         if (reason !== "auto") this.brain.resolvePermission(id, decision, this.now());
+        this.showNextAsk();
         this.tick();
       },
     });
   }
 
+  /** One sign at a time; the request that runs out first goes first, the others wait their turn. */
+  private showNextAsk() {
+    const next = this.gate.pending.sort((a, b) => a.deadline - b.deadline)[0];
+    if (next) this.brain.askPermission(next);
+  }
+
+  /** Running a task of its own (not just acting out somebody else's session). */
   get busy(): boolean {
     return this.turnPrompt !== null;
   }
@@ -153,6 +161,28 @@ export class PetController {
     await this.runner?.cancel();
   }
 
+  /** Act out a session the pet didn't start. Its own task comes first. */
+  observe(ev: PetEvent, label: string): void {
+    if (!this.busy) this.emit(ev, label);
+  }
+
+  /** A question the terminal is asking too; "defer" leaves it to the terminal. */
+  askForTerminal(p: { kind?: ToolKind; title: string; detail?: string; signal?: AbortSignal }): Promise<PermissionAnswer> {
+    return this.gate.relay(p);
+  }
+
+  say(line: string): void {
+    this.brain.say(line);
+    this.tick();
+  }
+
+  greet(line: string): void {
+    const s = this.brain.snapshot();
+    if (s.busy || s.permission) return;
+    this.brain.interact("wake", this.now());
+    this.say(line);
+  }
+
   answer(id: string, decision: PermissionDecision): void {
     this.gate.answer(id, decision);
   }
@@ -190,7 +220,7 @@ export class PetController {
     await this.persist();
   }
 
-  private emit = (ev: PetEvent) => {
+  private emit = (ev: PetEvent, label?: string) => {
     if (ev.type === "tool" || ev.type === "turn_start" || ev.type === "turn_end") {
       this.log(`event ${ev.type} ${"kind" in ev ? (ev.kind ?? "?") : ""} ${"title" in ev ? ev.title : ""} ${"status" in ev ? (ev.status ?? "") : ""}${"outcome" in ev ? ev.outcome : ""}${"error" in ev && ev.error ? ` (${ev.error})` : ""}`);
     }
@@ -198,7 +228,7 @@ export class PetController {
     if (ev.type === "turn_start" && this.relayLine) this.brain.say(this.relayLine);
     if (ev.type === "turn_end") {
       this.lastOutcome = ev.outcome;
-      this.save.diary.push({ at: new Date(this.now()).toISOString(), prompt: this.turnPrompt ?? "?", outcome: ev.outcome });
+      this.save.diary.push({ at: new Date(this.now()).toISOString(), prompt: this.turnPrompt ?? label ?? "?", outcome: ev.outcome });
       if (this.save.diary.length > DIARY_LIMIT) this.save.diary.splice(0, this.save.diary.length - DIARY_LIMIT);
       void this.persist();
     }

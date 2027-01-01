@@ -242,6 +242,7 @@ export class PetWindow {
     return (
       !this.win.isDestroyed() &&
       !this.controller.busy &&
+      !s.busy &&
       !s.permission &&
       (s.state === "idle" || s.state === "bored") &&
       !this.drag &&
@@ -265,7 +266,7 @@ export class PetWindow {
         if (this.win.isDestroyed()) return this.stopWalking();
         const s = this.controller.brain.snapshot();
         // Work, a permission sign or the user grabbing the pet ends the stroll.
-        if (this.controller.busy || s.permission || this.drag) return this.stopWalking();
+        if (s.busy || this.controller.busy || s.permission || this.drag) return this.stopWalking();
         const [cx, cy] = this.win.getPosition();
         const next = dir > 0 ? Math.min(x, cx! + step) : Math.max(x, cx! - step);
         this.win.setPosition(Math.round(next), cy!);

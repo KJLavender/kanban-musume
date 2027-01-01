@@ -2,14 +2,16 @@
 // each step into smoke-out/, and exits 1 if any check fails.
 // Runs against a temp ACP_PET_HOME, never your real save.
 
+import { spawn } from "node:child_process";
 import { app, nativeImage, screen } from "electron";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { PetEvent } from "../core/events.js";
 import { CODEX_ATLAS } from "../core/skins.js";
-import { skinsDir } from "./config.js";
+import { HOOK_SCRIPT } from "../core/claude-settings.js";
+import { petHome, skinsDir } from "./config.js";
 import { perform } from "./ambient-driver.js";
-import { addPet, config, log, pets, startRace, updateSettings } from "./main.js";
+import { addPet, claude, config, log, pets, startRace, updateSettings } from "./main.js";
 import { WIN_H, WIN_W, type PetWindow } from "./pet-window.js";
 
 const outDir = join(process.cwd(), "smoke-out");
@@ -37,7 +39,7 @@ const seenAsks = new Set<string>();
 function autoAnswer() {
   for (const p of pets) {
     const ask = p.controller.brain.snapshot().permission;
-    if (!ask || seenAsks.has(`${p.profile.id}:${ask.id}`)) continue;
+    if (!ask || ask.inTerminal || seenAsks.has(`${p.profile.id}:${ask.id}`)) continue;
     seenAsks.add(`${p.profile.id}:${ask.id}`);
     const decision = answerPolicy === "allow" || answered++ % 2 === 0 ? "allow" : "reject";
     setTimeout(() => p.controller.answer(ask.id, decision), 700);
@@ -339,6 +341,50 @@ async function scenarioAmbient() {
   a.controller.brain.resolvePermission("amb", "allow", Date.now());
 }
 
+/** Runs the installed hook script like Claude Code does, and returns what it prints. */
+function runHook(event: string, extra: object = {}): Promise<string> {
+  const { KANBAN_MUSUME_PET: _, ...env } = process.env;
+  const child = spawn("node", [join(petHome(), "hooks", HOOK_SCRIPT)], { env, windowsHide: true });
+  let out = "";
+  child.stdout.on("data", (d) => (out += d));
+  child.stdin.end(JSON.stringify({ hook_event_name: event, session_id: "smoke", cwd: "/code/my-app", ...extra }));
+  return new Promise((r) => child.on("close", () => r(out)));
+}
+
+/** A Claude Code session in a terminal, up to clicking Allow on the real sign. */
+async function scenarioClaudeCode(pet: PetWindow) {
+  await sleep(4500); // let earlier reactions settle
+  await claude.listen();
+  const state = () => pet.controller.brain.snapshot().state;
+  const bash = { tool_name: "Bash", tool_input: { command: `rm -rf dist\n${"echo cleaning\n".repeat(8)}npm run build` } };
+  await runHook("UserPromptSubmit");
+  await sleep(1300);
+  await runHook("PreToolUse", { tool_name: "Read", tool_use_id: "h1", tool_input: { file_path: "/code/my-app/a.ts" } });
+  await sleep(300);
+  check("claude code: a Read in the terminal makes the pet read", state() === "reading", state());
+  await shot(pet, "claude-reading", 0);
+
+  const reply = runHook("PermissionRequest", bash);
+  for (let i = 0; i < 40 && !pet.controller.brain.snapshot().permission; i++) await sleep(50);
+  await sleep(200);
+  const sign = await evalIn<{ shown: boolean; timer: string; more: boolean; held: boolean }>(
+    pet,
+    `({ shown: !document.getElementById("sign").classList.contains("hidden"), timer: document.getElementById("sign-timer").textContent,
+        more: !document.getElementById("sign-more").classList.contains("hidden"), held: document.getElementById("allow").disabled })`,
+  );
+  check("claude code: the sign says the terminal works too, and to scroll", sign.shown && sign.more && sign.timer === "終端機也能回答", JSON.stringify(sign));
+  check("claude code: a fresh sign ignores clicks for a moment", sign.held);
+  await shot(pet, "claude-sign", 600);
+  await evalIn(pet, `document.getElementById("allow").click()`);
+  const out = await reply;
+  check("claude code: clicking Allow answers the terminal", out.includes('"behavior":"allow"'), out);
+
+  await runHook("Stop");
+  await sleep(300);
+  check("claude code: the end of the turn makes it happy", state() === "happy" || state() === "levelup", state());
+  await claude.close();
+}
+
 async function scenarioGameMode(pet: PetWindow) {
   // Game mode parks the pet in a real screen corner; keep it invisible meanwhile.
   pet.win.setOpacity(0);
@@ -380,6 +426,7 @@ export async function runSmoke() {
     ["relay", () => scenarioRelay(pet)],
     ["race", () => scenarioRace()],
     ["ambient", () => scenarioAmbient()],
+    ["claude code", () => scenarioClaudeCode(pet)],
     ["game mode", () => scenarioGameMode(pet)],
   ];
   for (const [name, run] of scenarios) {
