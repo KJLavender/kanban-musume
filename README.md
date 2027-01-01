@@ -291,6 +291,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | `src/core/fake-source.ts` | Scripted turns for `/demo` and `/fail` |
 | `src/main/` | Electron side: one transparent click-through window per pet, tray, menus, settings, and the game and typing watcher (`game-watch.ts`) |
 | `src/renderer/` | Pixel sprite drawn in code, skin rendering, speech bubble, permission sign, read-aloud |
+| `bin/kanban-musume.mjs` | Starts the app from the npm package. The package leaves out the fan-art characters, so the default pet there is the chick |
 | `pets/` | Bundled pets: Hikari and Nozomi (illustrated and pixel), DeepSeek-tan, Flandre and Remilia (pictures) |
 | `scripts/pets/` | Python scripts that draw the twins' sprite sheets and cut pose grids into picture skins |
 | `vscode/` | The VS Code extension: sidebar webview, character rotation, editor reactions. Reuses `src/core` |
@@ -300,6 +301,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 ```bash
 npm test          # unit and integration tests
 npm run smoke     # starts the real Electron app and runs about 30 checks; screenshots go to smoke-out/
+ACP_PET_SMOKE_ONLY="poses,tts" npm run smoke   # only some of those checks; names are at the end of src/main/smoke.ts
 npm run vscode:test   # downloads a separate VS Code once (into .vscode-test/), opens the extension with a throwaway profile, and checks the panel, rotation, typing and a /demo task
 ACP_PET_LIVE=1 npx vitest run test/live.test.ts   # drives a real agent in a temp folder: one turn and a two-step relay (uses your agent quota)
 ```

@@ -7,9 +7,9 @@ import { app, nativeImage, screen } from "electron";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { PetEvent } from "../core/events.js";
-import { CODEX_ATLAS } from "../core/skins.js";
+import { CODEX_ATLAS, listSkins } from "../core/skins.js";
 import { HOOK_SCRIPT } from "../core/claude-settings.js";
-import { petHome, skinsDir } from "./config.js";
+import { petHome, skinDirs, skinsDir } from "./config.js";
 import { perform } from "./ambient-driver.js";
 import { addPet, claude, config, log, pets, startRace, updateSettings } from "./main.js";
 import { WIN_H, WIN_W, type PetWindow } from "./pet-window.js";
@@ -242,7 +242,10 @@ async function scenarioScale(pet: PetWindow) {
   const [w, h] = pet.win.getSize();
   const zoom = pet.win.webContents.getZoomFactor();
   await shot(pet, "scale-150");
-  check("scale: window and content grow to 150%", w === WIN_W * 1.5 && h === WIN_H * 1.5 && zoom === 1.5, `${w}×${h} zoom ${zoom}`);
+  // macOS doesn't let a window be taller than the screen.
+  const room = process.platform === "darwin" ? screen.getDisplayMatching(pet.win.getBounds()).workArea.height : Infinity;
+  const tall = Math.min(WIN_H * 1.5, room);
+  check("scale: window and content grow to 150%", w === WIN_W * 1.5 && h === tall && zoom === 1.5, `${w}×${h} (room for ${room}) zoom ${zoom}`);
   await updateSettings({ scale: 1 });
   await updateSettings({ alwaysOnTop: false });
   check("always-on-top can be turned off", !pet.win.isAlwaysOnTop());
@@ -429,7 +432,15 @@ export async function runSmoke() {
     ["claude code", () => scenarioClaudeCode(pet)],
     ["game mode", () => scenarioGameMode(pet)],
   ];
+  // ACP_PET_SMOKE_ONLY="poses,tts": run just these, so several runs can share the work.
+  const only = process.env.ACP_PET_SMOKE_ONLY?.split(",");
+  const bundled = new Set((await listSkins(skinDirs())).map((s) => s.id));
   for (const [name, run] of scenarios) {
+    if (only && !only.includes(name)) continue;
+    if (name === "twins" && !bundled.has("hikari")) {
+      log("── skipped: twins (this package has no fan art)");
+      continue;
+    }
     log(`── scenario: ${name}`);
     try {
       await run();

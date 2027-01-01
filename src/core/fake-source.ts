@@ -65,13 +65,14 @@ export async function runScript(script: ScriptStep[], opts: RunOptions): Promise
   let clock = 0;
   let skipping = false;
   for (const step of script) {
+    const wait = (step.at - clock) / speed;
+    clock = step.at;
+    if (wait > 0) await sleep(wait);
+    // After the wait, or a cancel during it would still put up the next sign.
     if (opts.signal?.aborted) {
       opts.emit({ type: "turn_end", outcome: "cancelled" });
       return;
     }
-    const wait = (step.at - clock) / speed;
-    clock = step.at;
-    if (wait > 0) await sleep(wait);
 
     if ("permission" in step) {
       const decision = await opts.ask(step.permission);

@@ -89,7 +89,7 @@ describe("skins", () => {
     expect(errors[0]).toMatch(/escapes/);
   });
 
-  it.each(["..", "../x", ".", "", "/etc", "C:\\Windows"])("insideDir rejects %j", (rel) => {
+  it.each(["..", "../x", ".", "", "/etc", ...(process.platform === "win32" ? ["C:\\Windows"] : [])])("insideDir rejects %j", (rel) => {
     expect(() => insideDir(join(tmpdir(), "skins"), rel)).toThrow(/escapes/);
   });
 

@@ -5,6 +5,21 @@
   "private": true,
   "type": "module",
   "main": "dist/main.js",
+  "bin": {
+    "kanban-musume": "bin/kanban-musume.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KJLavender/kanban-musume.git"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
@@ -16,18 +31,19 @@
     "pets:install-codex": "node scripts/install-codex-pets.mjs",
     "vscode:build": "node vscode/build.mjs",
     "vscode:test": "npm run vscode:build && node scripts/test-vscode.mjs",
-    "vscode:package": "npm run vscode:build && node vscode/package.mjs"
+    "vscode:package": "npm run vscode:build && node vscode/package.mjs",
+    "prepack": "npm run build"
   },
   "license": "MIT",
   "dependencies": {
-    "acpx": "0.19.4"
+    "acpx": "0.19.4",
+    "electron": "^44.5.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
     "@types/vscode": "~1.90.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.0",
-    "electron": "^44.5.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"
