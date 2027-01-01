@@ -291,6 +291,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | `src/core/fake-source.ts` | `/demo` 和 `/fail` 用的腳本演出 |
 | `src/main/` | Electron 端:每隻寵物一個透明、可穿透點擊的視窗,還有托盤、選單、設定,以及偵測遊戲和打字的 `game-watch.ts` |
 | `src/renderer/` | 用程式畫的像素 sprite、外表顯示、對話框、權限牌、唸台詞 |
+| `bin/kanban-musume.mjs` | 從 npm 套件啟動程式。套件裡不放二創角色,所以預設的寵物是小雞 |
 | `pets/` | 內附的寵物:ヒカリ和ノゾミ(插畫版與像素版),DeepSeek娘、芙蘭朵露、蕾米莉亞(圖片外表) |
 | `scripts/pets/` | 畫雙胞胎 sprite sheet、把動作格子圖切成圖片外表的 Python 腳本 |
 | `vscode/` | VS Code 擴充套件:側邊欄 webview、角色輪替、對編輯動作的反應。共用 `src/core` |
@@ -300,6 +301,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 ```bash
 npm test          # 單元與整合測試
 npm run smoke     # 啟動真正的 Electron 程式並跑約 30 項檢查,截圖放在 smoke-out/
+ACP_PET_SMOKE_ONLY="poses,tts" npm run smoke   # 只跑其中幾項;名稱在 src/main/smoke.ts 最後面
 npm run vscode:test   # 第一次會另外下載一份 VS Code 到 .vscode-test/,用用完即丟的設定檔開啟擴充套件,檢查面板、換角色、打字反應和一次 /demo 任務
 ACP_PET_LIVE=1 npx vitest run test/live.test.ts   # 在暫存資料夾驅動真的 agent:一個 turn 加一次兩步的接力(會用掉 agent 額度)
 ```

@@ -7,9 +7,9 @@ import { app, nativeImage, screen } from "electron";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { PetEvent } from "../core/events.js";
-import { CODEX_ATLAS } from "../core/skins.js";
+import { CODEX_ATLAS, listSkins } from "../core/skins.js";
 import { HOOK_SCRIPT } from "../core/claude-settings.js";
-import { petHome, skinsDir } from "./config.js";
+import { petHome, skinDirs, skinsDir } from "./config.js";
 import { perform } from "./ambient-driver.js";
 import { addPet, claude, config, log, pets, startRace, updateSettings } from "./main.js";
 import { WIN_H, WIN_W, type PetWindow } from "./pet-window.js";
@@ -429,7 +429,15 @@ export async function runSmoke() {
     ["claude code", () => scenarioClaudeCode(pet)],
     ["game mode", () => scenarioGameMode(pet)],
   ];
+  // ACP_PET_SMOKE_ONLY="poses,tts": run just these, so several runs can share the work.
+  const only = process.env.ACP_PET_SMOKE_ONLY?.split(",");
+  const bundled = new Set((await listSkins(skinDirs())).map((s) => s.id));
   for (const [name, run] of scenarios) {
+    if (only && !only.includes(name)) continue;
+    if (name === "twins" && !bundled.has("hikari")) {
+      log("── skipped: twins (this package has no fan art)");
+      continue;
+    }
     log(`── scenario: ${name}`);
     try {
       await run();

@@ -1,6 +1,7 @@
 // ~/.acp-pet/config.json — which pets exist, which agent each one runs,
 // where it may work, and app-wide settings.
 
+import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -50,19 +51,22 @@ export const saveFileFor = (pet: PetProfile, index: number) =>
   join(petHome(), index === 0 ? "save.json" : `save-${pet.id}.json`);
 
 // The first two pets are the Tachibana twins; after that, recolored chicks.
-const NAMES = ["ヒカリ", "ノゾミ", "小黃", "小白", "小綠", "小粉", "小黑"];
-const SKINS = ["hikari", "nozomi", "chick", "snow", "mint", "sakura", "night"];
+const TWINS = [["ヒカリ", "hikari"], ["ノゾミ", "nozomi"]] as const;
+const CHICKS = [["小黃", "chick"], ["小白", "snow"], ["小綠", "mint"], ["小粉", "sakura"], ["小黑", "night"]] as const;
+/** The npm package has no fan art, so there it's chicks only. */
+const lineup = () => [...TWINS.filter(([, skin]) => !bundledPetsDir || existsSync(join(bundledPetsDir, skin))), ...CHICKS];
 
 export function newPetProfile(existing: PetProfile[], agent = existing[0]?.agent ?? "claude"): PetProfile {
   let n = existing.length + 1;
   while (existing.some((p) => p.id === `pet${n}`)) n++;
-  const i = (n - 1) % NAMES.length;
+  const choices = lineup();
+  const [name, skin] = choices[(n - 1) % choices.length]!;
   return {
     id: `pet${n}`,
-    name: NAMES[i]!,
+    name,
     agent,
     workspace: join(homedir(), n === 1 ? "acp-pet-workspace" : `acp-pet-workspace-${n}`),
-    skin: SKINS[i]!,
+    skin,
   };
 }
 

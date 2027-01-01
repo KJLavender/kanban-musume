@@ -1,7 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { newPetProfile, normalizeConfig } from "../src/main/config.js";
+import { tmpdir } from "node:os";
+import { afterEach, describe, expect, it } from "vitest";
+import { newPetProfile, normalizeConfig, setBundledPetsDir } from "../src/main/config.js";
 
 describe("config", () => {
+  afterEach(() => setBundledPetsDir("pets"));
+
+  it("starts with the twins from the repo, and with chicks in the npm package, which has no fan art", () => {
+    setBundledPetsDir("pets");
+    expect(newPetProfile([]).skin).toBe("hikari");
+    setBundledPetsDir(tmpdir());
+    const first = newPetProfile([]);
+    expect(first).toMatchObject({ skin: "chick", name: "小黃" });
+    expect(newPetProfile([first]).skin).toBe("snow");
+  });
+
   it("migrates the v0.1 single-pet shape", () => {
     const cfg = normalizeConfig({ agent: "codex", workspace: "D:\\play", permissionTimeoutSec: 30 });
     expect(cfg.pets).toEqual([expect.objectContaining({ id: "pet1", agent: "codex", workspace: "D:\\play", skin: "hikari" })]);
