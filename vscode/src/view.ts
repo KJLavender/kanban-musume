@@ -4,6 +4,7 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import type { PermissionDecision } from "../../src/core/events.js";
+import { getLang, t } from "../../src/core/i18n.js";
 import type { TouchZone } from "../../src/core/lines.js";
 
 export type ViewHandlers = {
@@ -63,7 +64,7 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
     const nonce = randomBytes(16).toString("base64");
     const src = (f: string) => webview.asWebviewUri(vscode.Uri.joinPath(media, f)).toString();
     return `<!doctype html>
-<html lang="zh-Hant">
+<html lang="${getLang()}">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: ${webview.cspSource}; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
@@ -74,16 +75,16 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
 <div id="stage">
   <div id="bubble" class="hidden"></div>
   <div id="sign" class="hidden">
-    <div class="sign-title">牠想做這件事,可以嗎?</div>
+    <div class="sign-title">${t("牠想做這件事,可以嗎?", "I'd like to do this. Okay?")}</div>
     <div id="sign-what"></div>
     <code id="sign-detail"></code>
     <div class="sign-row">
-      <button id="allow">准</button>
-      <button id="reject" class="secondary">不准</button>
+      <button id="allow">${t("准", "Allow")}</button>
+      <button id="reject" class="secondary">${t("不准", "Deny")}</button>
       <span id="sign-timer"></span>
     </div>
   </div>
-  <div id="art" title="點一下摸摸、雙擊餵任務、右鍵開選單">
+  <div id="art" title="${t("點一下摸摸、雙擊餵任務、右鍵開選單", "Click to pat, double-click to give a task, right-click for the menu")}">
     <canvas id="pet"></canvas>
     <img id="pet-img" class="hidden" alt="" draggable="false">
     <span id="badge" class="hidden"></span>

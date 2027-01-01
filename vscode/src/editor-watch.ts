@@ -4,6 +4,7 @@
 
 import * as vscode from "vscode";
 import type { PetState } from "../../src/core/events.js";
+import { t } from "../../src/core/i18n.js";
 
 export type Mirror = (state: PetState, line: string | null, holdMs?: number) => void;
 
@@ -31,24 +32,24 @@ export function watchEditor(mirror: Mirror, enabled: () => boolean): vscode.Disp
   });
 
   on(vscode.workspace.onDidSaveTextDocument, () => {
-    if (Math.random() < 0.25) mirror("happy", "存好了!", 0);
+    if (Math.random() < 0.25) mirror("happy", t("存好了!", "Saved!"), 0);
   });
 
   on(vscode.languages.onDidChangeDiagnostics, () => {
     const next = errorCount();
-    if (next > errors && errors === 0) mirror("sick", next === 1 ? "出現一個錯誤…" : `出現 ${next} 個錯誤…`, 0);
-    else if (next === 0 && errors > 0) mirror("happy", "錯誤都清掉了!✨", 0);
+    if (next > errors && errors === 0) mirror("sick", next === 1 ? t("出現一個錯誤…", "An error showed up…") : t(`出現 ${next} 個錯誤…`, `${next} errors showed up…`), 0);
+    else if (next === 0 && errors > 0) mirror("happy", t("錯誤都清掉了!✨", "All errors gone! ✨"), 0);
     errors = next;
   });
 
-  on(vscode.tasks.onDidStartTask, (e) => mirror("hammering", `跑 \`${e.execution.task.name}\`…`, 10 * 60_000));
+  on(vscode.tasks.onDidStartTask, (e) => mirror("hammering", t(`跑 \`${e.execution.task.name}\`…`, `Running \`${e.execution.task.name}\`…`), 10 * 60_000));
   on(vscode.tasks.onDidEndTaskProcess, (e) => {
     if (e.exitCode === undefined) return;
-    if (e.exitCode === 0) mirror("happy", `\`${e.execution.task.name}\` 跑完了!`, 0);
-    else mirror("sick", `\`${e.execution.task.name}\` 失敗了(${e.exitCode})`, 0);
+    if (e.exitCode === 0) mirror("happy", t(`\`${e.execution.task.name}\` 跑完了!`, `\`${e.execution.task.name}\` is done!`), 0);
+    else mirror("sick", t(`\`${e.execution.task.name}\` 失敗了(${e.exitCode})`, `\`${e.execution.task.name}\` failed (${e.exitCode})`), 0);
   });
 
-  on(vscode.debug.onDidStartDebugSession, (e) => mirror("peeking", `偵錯 \`${e.name}\` 中 🔭`, 60 * 60_000));
+  on(vscode.debug.onDidStartDebugSession, (e) => mirror("peeking", t(`偵錯 \`${e.name}\` 中 🔭`, `Debugging \`${e.name}\` 🔭`), 60 * 60_000));
   on(vscode.debug.onDidTerminateDebugSession, () => mirror("idle", null, 0));
 
   return vscode.Disposable.from(...subs);

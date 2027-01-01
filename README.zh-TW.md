@@ -63,7 +63,18 @@ Kanban Musume(看板娘)把動漫角色放到你的程式碼旁邊。在 VS Code
 
 ## 安裝與執行
 
-需要 Node.js 和 npm,以及一個已經裝好並登入的 coding agent。寵物透過 [acpx](https://github.com/openclaw/acpx)(執行 ACP agent 的工具)啟動 agent,`npm install` 會一併裝好 acpx。
+需要 Node.js 22.13 以上,以及一個已經裝好並登入的 coding agent。
+
+```bash
+npx kanban-musume          # 啟動寵物
+npx kanban-musume --demo   # 腳本示範,不需要 agent
+```
+
+第一次執行會下載 Electron(超過 100 MB),大約要等一分鐘。打包後的版本在 Windows 和 macOS 上都測試過。
+
+寵物透過 [acpx](https://github.com/openclaw/acpx)(執行 ACP agent 的工具)啟動 agent,會跟著寵物一起裝好。
+
+想從這個 repo 執行的話(裡面還有二創角色):
 
 ```bash
 npm install
@@ -71,11 +82,11 @@ npm run demo      # 腳本示範,不需要 agent
 npm start         # 正式使用
 ```
 
-兩個指令都會先 build,再用 Electron 開啟。
+後兩個指令都會先 build,再用 Electron 開啟。
 
 ### 跟著你平常用的 Claude Code
 
-第一次執行 `npm start` 時,寵物會問你要不要跟著你的 Claude Code 演。按「好」,然後照常使用 Claude Code。如果她沒有反應,請重新開一個 Claude Code session。之後可以用選單的「跟著我的 Claude Code 演」開關。
+第一次啟動時,寵物會問你要不要跟著你的 Claude Code 演。按「好」,然後照常使用 Claude Code。如果她沒有反應,請重新開一個 Claude Code session。之後可以用選單的「跟著我的 Claude Code 演」開關。
 
 它用的是 [hooks](https://code.claude.com/docs/en/hooks),也就是 Claude Code 每做一步就會執行的指令。實際情況如下:
 
@@ -102,7 +113,9 @@ npm start         # 正式使用
 | `/demo`、`/fail` | 腳本演出,一次成功、一次失敗 |
 | `/flow 第一步 >> 第二步 >> 第三步` | 接力賽:各步驟在同一個 session 裡依序執行,畫面上有「2/3」徽章。哪一步失敗就停 |
 
-選單的主要項目:跟著我的 Claude Code 演、餵任務、示範表演、外表、寵物日記、睡覺、比賽、新增一隻寵物、大小、永遠在最上層、唸出台詞 (TTS)、自由走動・互動、離開。
+選單的主要項目:跟著我的 Claude Code 演、餵任務、示範表演、外表、寵物日記、睡覺、比賽、新增一隻寵物、大小、永遠在最上層、唸出台詞 (TTS)、自由走動・互動、Language / 語言、離開。
+
+選單和台詞有繁體中文和英文。寵物會跟著系統語言:系統是中文就用中文,其他一律用英文。可以在選單的「Language / 語言」切換,馬上生效。寵物的名字在新增時就決定了,切換語言不會改。
 
 ## ノレン、キャレ與カジ
 
@@ -232,6 +245,8 @@ code --extensionDevelopmentPath="$PWD/vscode"
 
 做法是改 VS Code 自己的一個檔案(`workbench.html`):加一行 script 和旁邊一個放圖片的資料夾,並更新 `product.json` 裡這個檔案的檢查碼,這樣 VS Code 就不會說安裝已損毀。VS Code 更新後這個修改會消失,擴充套件會發現並問你要不要放回去。想還原,請在解除安裝擴充套件之前執行「Kanban Musume: 把角色從編輯器移除」。
 
+訊息和台詞跟著 VS Code 的顯示語言:中文就用中文,其他一律用英文。0.2.0 版還只有中文,目前想用英文要從這個 repo 執行擴充套件。
+
 VS Code 版的寵物有自己的存檔 `~/.acp-pet/vscode-save.json`,等級跟桌面版的寵物分開算。
 
 ## 在 Orca 裡
@@ -259,7 +274,8 @@ python scripts/pets/make_orca_bundle.py      # 為每個圖片角色產生 dist-
   "tts": false,
   "wander": true,
   "gameMode": true,
-  "gameProcesses": []
+  "gameProcesses": [],
+  "language": "auto"
 }
 ```
 
@@ -267,6 +283,7 @@ python scripts/pets/make_orca_bundle.py      # 為每個圖片角色產生 dist-
 - `workspace` 是 agent 工作的資料夾。每隻寵物請各用一個獨立的練習用資料夾。
 - `scale`(0.75、1、1.25、1.5 或 2)、`alwaysOnTop`、`tts`(把對話框的台詞唸出來)、`wander` 和 `gameMode` 也可以從選單改。
 - `gameProcesses` 用執行檔名稱(`Genshin.exe` 或 `genshin`)列出要額外偵測的遊戲,程式啟動時讀取。
+- `language` 可以是 `auto`(跟著系統)、`en` 或 `zh-TW`,也可以從選單改。
 - 舊的 v0.1 設定檔(`{ "agent", "workspace" }`)會自動轉換。
 
 ## 安全
@@ -299,6 +316,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | `src/core/controller.ts` | 把一隻寵物接起來,也負責接力賽。不含 Electron 程式碼 |
 | `src/core/race.ts` | 比賽裁判 |
 | `src/core/ambient.ts` | 決定下一個要散步、聊天還是打招呼的是誰 |
+| `src/core/i18n.ts` | 兩種語言。每段文字在用到的地方寫成 `t("中文", "English")` |
 | `src/core/skins.ts` | 載入外表:換色、圖片資料夾、Codex 角色包(v1 與 v2) |
 | `src/core/look.ts` | v2 的轉頭看:滑鼠角度對應到 16 格其中之一 |
 | `src/core/game.ts` | 判斷「是不是在玩遊戲」「是不是在打字」的規則 |

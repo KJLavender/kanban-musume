@@ -862,7 +862,7 @@ def write_pet(d: Drawn, out_root: Path) -> Path:
     pet = {"id": m.id, "displayName": m.name, "description": m.about, "spriteVersionNumber": 2, "spritesheetPath": "spritesheet.webp"}
     specs = rows_for(m)
     own = {pose: {"row": r, "durations": specs[r][1]} for pose, r in OWN_ROWS.items()}
-    for name, data in (("pet.json", pet), ("skin.json", {"rows": own})):
+    for name, data in (("pet.json", pet), ("skin.json", {"nameEn": m.id.capitalize(), "rows": own})):
         (out / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return out
 

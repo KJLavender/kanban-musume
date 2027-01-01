@@ -1,8 +1,7 @@
 {
   "name": "kanban-musume",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Anime mascots (看板娘) for coding: a desktop pet and a VS Code companion that act out what you and your coding agent are doing.",
-  "private": true,
   "type": "module",
   "main": "dist/main.js",
   "bin": {

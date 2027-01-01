@@ -23,6 +23,7 @@ import {
   type TouchZone,
   planLine,
   raceLoseLine,
+  raceWinLevelUpLine,
   raceWinLine,
   tiredLine,
   toolFailedLine,
@@ -221,7 +222,7 @@ export class PetBrain {
     if (place === 1) {
       this.needs.mood = clamp(this.needs.mood + 5);
       const leveled = this.gainXp(RACE_WIN_XP);
-      this.go(leveled ? "levelup" : "happy", leveled ? `第一名!🏆 ${levelUpLine(this.needs.level)}` : raceWinLine, now, true);
+      this.go(leveled ? "levelup" : "happy", leveled ? raceWinLevelUpLine(this.needs.level) : raceWinLine(), now, true);
     } else {
       this.needs.mood = clamp(this.needs.mood - 2);
       this.go("sulking", raceLoseLine(place, total), now, true);
@@ -346,7 +347,7 @@ export class PetBrain {
       return;
     }
     if (now - this.restingSince >= this.sleepAfterMs || n.energy < 15) {
-      this.set("sleeping", n.energy < 15 ? tiredLine : lineFor("sleeping", this.rng), now);
+      this.set("sleeping", n.energy < 15 ? tiredLine() : lineFor("sleeping", this.rng), now);
     } else if (n.boredom >= this.boredThreshold && this.state !== "bored") {
       this.set("bored", lineFor("bored", this.rng), now);
     } else if (n.boredom < this.boredThreshold && this.state === "bored") {

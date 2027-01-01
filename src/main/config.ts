@@ -4,6 +4,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { t, type LangSetting } from "../core/i18n.js";
 
 export type PetProfile = {
   /** Stable id; also names the save file (the first pet keeps save.json). */
@@ -34,6 +35,8 @@ export type PetConfig = {
   gameProcesses: string[];
   /** The "follow your Claude Code?" question has been answered; don't ask again. */
   claudeCodeAsked: boolean;
+  /** Menus and speech: "auto" follows the system language. */
+  language: LangSetting;
 };
 
 export const SCALES = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -50,19 +53,20 @@ export const saveFileFor = (pet: PetProfile, index: number) =>
   join(petHome(), index === 0 ? "save.json" : `save-${pet.id}.json`);
 
 // Who a new pet is: our own mascots first, then recolored chicks. Fan-art characters are
-// never a default; people pick those themselves in the 外表 menu.
+// never a default; people pick those themselves in the Look menu.
+// [Chinese name, English name, skin]; the name is saved with the pet and stays.
 const LINEUP = [
-  ["ノレン", "noren"], ["キャレ", "caret"], ["カジ", "kaji"],
-  ["小黃", "chick"], ["小白", "snow"], ["小綠", "mint"], ["小粉", "sakura"], ["小黑", "night"],
+  ["ノレン", "Noren", "noren"], ["キャレ", "Caret", "caret"], ["カジ", "Kaji", "kaji"],
+  ["小黃", "Sunny", "chick"], ["小白", "Snowy", "snow"], ["小綠", "Minty", "mint"], ["小粉", "Rosie", "sakura"], ["小黑", "Midnight", "night"],
 ] as const;
 
 export function newPetProfile(existing: PetProfile[], agent = existing[0]?.agent ?? "claude"): PetProfile {
   let n = existing.length + 1;
   while (existing.some((p) => p.id === `pet${n}`)) n++;
-  const [name, skin] = LINEUP[(n - 1) % LINEUP.length]!;
+  const [zh, en, skin] = LINEUP[(n - 1) % LINEUP.length]!;
   return {
     id: `pet${n}`,
-    name,
+    name: t(zh, en),
     agent,
     workspace: join(homedir(), n === 1 ? "acp-pet-workspace" : `acp-pet-workspace-${n}`),
     skin,
@@ -79,6 +83,7 @@ const defaults = (): PetConfig => ({
   gameMode: true,
   gameProcesses: [],
   claudeCodeAsked: false,
+  language: "auto",
 });
 
 /** Accepts the v0.1 single-pet shape ({ agent, workspace }) too. */
@@ -103,6 +108,7 @@ export function normalizeConfig(raw: Record<string, unknown>): PetConfig {
     gameMode: raw.gameMode !== false,
     gameProcesses: Array.isArray(raw.gameProcesses) ? raw.gameProcesses.filter((g): g is string => typeof g === "string") : [],
     claudeCodeAsked: raw.claudeCodeAsked === true,
+    language: raw.language === "en" || raw.language === "zh-TW" ? raw.language : "auto",
   };
 }
 

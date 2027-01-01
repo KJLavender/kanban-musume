@@ -3,6 +3,7 @@
 // where events come from.
 
 import type { PermissionDecision, PetEvent, ToolKind } from "./events.js";
+import { t } from "./i18n.js";
 
 export type ScriptStep =
   | { at: number; event: PetEvent }
@@ -11,11 +12,11 @@ export type ScriptStep =
 export type AskFn = (p: { kind: ToolKind; title: string; detail?: string }) => Promise<PermissionDecision>;
 
 /** A turn that walks through every animation once: think → read → edit → ask → run → done. */
-export function demoScript(prompt = "幫我把 utils.ts 的 bug 修好並跑測試"): ScriptStep[] {
+export function demoScript(prompt = t("幫我把 utils.ts 的 bug 修好並跑測試", "Fix the bug in utils.ts and run the tests")): ScriptStep[] {
   return [
     { at: 0, event: { type: "turn_start", prompt } },
     { at: 300, event: { type: "thought", text: "Need to look at utils.ts first" } },
-    { at: 800, event: { type: "plan", entries: ["讀 utils.ts", "修 bug", "跑測試"] } },
+    { at: 800, event: { type: "plan", entries: t(["讀 utils.ts", "修 bug", "跑測試"], ["Read utils.ts", "Fix the bug", "Run the tests"]) } },
     { at: 2500, event: { type: "tool", id: "t1", kind: "search", title: "grep parseDate", status: "in_progress" } },
     { at: 4500, event: { type: "tool", id: "t2", kind: "read", title: "Read src/utils.ts", paths: ["src/utils.ts"] } },
     { at: 4700, event: { type: "tool", id: "t2", kind: "read", title: "Read src/utils.ts", status: "completed" } },
@@ -34,7 +35,7 @@ export function demoScript(prompt = "幫我把 utils.ts 的 bug 修好並跑測�
 }
 
 /** Same as the demo but the run blows up, to show the sick animation. */
-export function failingScript(prompt = "重構整個專案"): ScriptStep[] {
+export function failingScript(prompt = t("重構整個專案", "Refactor the whole project")): ScriptStep[] {
   return [
     { at: 0, event: { type: "turn_start", prompt } },
     { at: 1500, event: { type: "tool", id: "f1", kind: "read", title: "Read package.json", paths: ["package.json"] } },
