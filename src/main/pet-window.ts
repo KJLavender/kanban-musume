@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { AcpSource, assertSafeWorkspace } from "../core/acp-source.js";
 import { PetController } from "../core/controller.js";
 import type { PetSnapshot } from "../core/events.js";
+import { getLang } from "../core/i18n.js";
 import { lookIndex } from "../core/look.js";
 import { loadSkin, type Skin } from "../core/skins.js";
 import { loadSave, type SaveData } from "../core/store.js";
@@ -149,7 +150,7 @@ export class PetWindow {
     // Name tags only matter once there's more than one pet on screen.
     const name = config.pets.length > 1 ? this.profile.name : "";
     // Quiet while a game is running.
-    this.send("pet:settings", { tts: config.tts && !this.gameRestore, voice: this.index, name, volume });
+    this.send("pet:settings", { tts: config.tts && !this.gameRestore, voice: this.index, name, volume, lang: getLang() });
   }
 
   async setSkin(id: string, log: (m: string) => void) {

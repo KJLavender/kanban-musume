@@ -36,6 +36,11 @@ exports.run = async () => {
     assert.ok(api.lastSnapshot().line, "no hello line");
   });
 
+  await check("she speaks VS Code's display language", () => {
+    const chinese = /[\u4e00-\u9fff]/.test(api.lastSnapshot().line);
+    assert.strictEqual(chinese, /^zh/i.test(vscode.env.language), `${vscode.env.language}: ${api.lastSnapshot().line}`);
+  });
+
   await check("typing in the editor shows the typing pose", async () => {
     const file = join(vscode.workspace.workspaceFolders[0].uri.fsPath, "note.txt");
     writeFileSync(file, "hello\n");

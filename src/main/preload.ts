@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import type { DiaryEntry, PermissionDecision, PetSnapshot } from "../core/events.js";
+import type { Lang } from "../core/i18n.js";
 import type { Skin } from "../core/skins.js";
 
 const on = <T>(channel: string, cb: (payload: T) => void) => {
@@ -8,7 +9,7 @@ const on = <T>(channel: string, cb: (payload: T) => void) => {
   return () => ipcRenderer.off(channel, listener);
 };
 
-export type PetSettings = { tts: boolean; voice: number; name: string; volume: number };
+export type PetSettings = { tts: boolean; voice: number; name: string; volume: number; lang: Lang };
 export type InputMode = "feed" | "race";
 
 const api = {

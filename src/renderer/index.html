@@ -9,13 +9,13 @@
     <div id="stage">
       <div id="bubble" class="hit hidden"></div>
       <div id="sign" class="hit hidden">
-        <div class="sign-title">牠想做這件事,可以嗎?</div>
+        <div class="sign-title"></div>
         <div id="sign-what"></div>
         <code id="sign-detail"></code>
-        <div id="sign-more" class="hidden">內容比較長,往下捲看完再決定</div>
+        <div id="sign-more" class="hidden"></div>
         <div class="sign-row">
-          <button id="allow">准</button>
-          <button id="reject">不准</button>
+          <button id="allow"></button>
+          <button id="reject"></button>
           <span id="sign-timer"></span>
         </div>
       </div>
@@ -28,16 +28,16 @@
       </div>
       <div id="stats" class="hidden">
         <span id="lv"></span>
-        <label>體力<meter id="energy" min="0" max="100"></meter></label>
-        <label>心情<meter id="mood" min="0" max="100"></meter></label>
-        <label>無聊<meter id="boredom" min="0" max="100"></meter></label>
+        <label><span></span><meter id="energy" min="0" max="100"></meter></label>
+        <label><span></span><meter id="mood" min="0" max="100"></meter></label>
+        <label><span></span><meter id="boredom" min="0" max="100"></meter></label>
         <label>XP<meter id="xp" min="0" max="50"></meter></label>
       </div>
       <form id="feed" class="hit hidden">
-        <input id="feed-input" placeholder="餵牠一個任務… (/demo 試演)" maxlength="2000" />
+        <input id="feed-input" maxlength="2000" />
       </form>
       <div id="diary" class="hit hidden">
-        <div class="diary-head">寵物日記 <button id="diary-close">×</button></div>
+        <div class="diary-head"><span id="diary-title"></span><button id="diary-close">×</button></div>
         <ul id="diary-list"></ul>
       </div>
     </div>

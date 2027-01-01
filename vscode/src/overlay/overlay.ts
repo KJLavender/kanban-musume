@@ -7,6 +7,7 @@
 // createElement/textContent only, never innerHTML.
 
 import type { PetState } from "../../../src/core/events.js";
+import { setLang, t } from "../../../src/core/i18n.js";
 import { annoyedLine, touchLine, type TouchZone } from "../../../src/core/lines.js";
 import type { OverlayCharacter, OverlayConfig } from "./assets.js";
 
@@ -69,6 +70,7 @@ const CSS = `
 `;
 
 function start(cfg: OverlayConfig) {
+  setLang(cfg.lang);
   const base = new URL("./acp-pet/", location.href);
   const url = (p: string) => new URL(p, base).href;
 
@@ -214,7 +216,7 @@ function start(cfg: OverlayConfig) {
 
   function wake() {
     setPose("idle");
-    say("唔…早安~");
+    say(t("唔…早安~", "Mmm… good morning~"));
   }
 
   function touch(zone: TouchZone) {
@@ -258,7 +260,7 @@ function start(cfg: OverlayConfig) {
     if (p.moved) {
       const r = wrap.getBoundingClientRect();
       save(place(window.innerWidth - r.right, window.innerHeight - r.bottom));
-      say(pick(["放這裡嗎?", "好,我待在這邊~", "嘿咻!"]), 2500);
+      say(pick(t(["放這裡嗎?", "好,我待在這邊~", "嘿咻!"], ["Right here?", "Okay, I'll stay here~", "Hup!"])), 2500);
       return;
     }
     if (asleep()) return wake();
@@ -280,7 +282,12 @@ function start(cfg: OverlayConfig) {
     const now = Date.now();
     if (asleep() || now - lastGreet < 30_000 || Math.random() > 0.5) return;
     lastGreet = now;
-    say(pick(["主人在看我嗎?", "嗨~", "要摸摸頭嗎?", "被抓到在偷懶了…"]), 3000);
+    say(pick(
+        t(
+          ["主人在看我嗎?", "嗨~", "要摸摸頭嗎?", "被抓到在偷懶了…"],
+          ["Are you looking at me?", "Hi~", "Headpats?", "Caught me slacking off…"],
+        ),
+      ), 3000);
   });
 
   // ── keyboard: types along with you ──

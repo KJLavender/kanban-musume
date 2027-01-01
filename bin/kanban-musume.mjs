@@ -15,7 +15,7 @@ if (args.includes("--help") || args.includes("-h")) {
   --verbose   stay in this terminal and print what the pet sees
   --help      show this text
 
-To quit the pet, right-click it or use its tray icon, and pick 離開 (quit).`);
+To quit the pet, right-click it or use its tray icon, and pick Quit (離開).`);
   process.exit(0);
 }
 

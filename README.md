@@ -86,7 +86,7 @@ The last two commands build the app first, then open it with Electron.
 
 ### Follow your own Claude Code
 
-The first time you start her, the pet asks whether to follow your Claude Code. Say yes, then use Claude Code as usual. If she doesn't react, start a new Claude Code session. You can switch this on and off later with the 跟著我的 Claude Code 演 menu item.
+The first time you start her, the pet asks whether to follow your Claude Code. Say yes, then use Claude Code as usual. If she doesn't react, start a new Claude Code session. You can switch this on and off later with the "Follow my Claude Code" menu item.
 
 It uses [hooks](https://code.claude.com/docs/en/hooks), commands that Claude Code runs at each step. What to expect:
 
@@ -113,7 +113,9 @@ What you can type in the task box:
 | `/demo`, `/fail` | scripted turns, one success and one failure |
 | `/flow step one >> step two >> step three` | a relay: the steps run one after another in the same session, with a "2/3" badge. It stops at the first step that fails |
 
-The menu text is in Chinese. The main items are: 跟著我的 Claude Code 演 (follow my Claude Code), 餵任務 (give a task), 示範表演 (demo), 外表 (looks), 寵物日記 (diary), 睡覺 (sleep), 比賽 (race), 新增一隻寵物 (add a pet), 大小 (size), 永遠在最上層 (always on top), 唸出台詞 (read aloud), 自由走動・互動 (wander), 離開 (quit).
+The main menu items are: Follow my Claude Code, Give a task, Play a demo, Look, Diary, Sleep, Race, Add a pet, Size, Always on top, Read lines aloud (TTS), Wander and chat, Language, Quit.
+
+Menus and speech come in English and Traditional Chinese. The pet follows your system: Chinese if the system is in Chinese, English otherwise. You can switch under "Language / 語言" in the menu, and it applies right away. A pet keeps the name it was given when it was added.
 
 ## Noren, Caret and Kaji
 
@@ -125,13 +127,13 @@ The menu text is in Chinese. The main items are: 跟著我的 Claude Code 演 (f
 
 `scripts/pets/draw_mascots.py` draws every frame from code, so there is no source artwork. Each has her own drawing for everything in the table above except getting bored, and turns to follow your mouse when idle. They are under the MIT license like the code, so you can use and change them freely.
 
-If you used the app before these three were added, your pets stay as they are. Pick the new ones under the 外表 menu.
+If you used the app before these three were added, your pets stay as they are. Pick the new ones under the Look menu.
 
 ## Hikari and Nozomi
 
 <p align="center"><img src="docs/showcase.png" width="100%" alt="Hikari and Nozomi in every pose, illustrated and pixel"></p>
 
-These two are the Tachibana twins from Blue Archive: Hikari (calm, deadpan, salutes at the cap) and Nozomi (side ponytail, fang grin). Scripts in `scripts/pets/` draw every frame, and each pet has two looks that you switch under the 外表 menu:
+These two are the Tachibana twins from Blue Archive: Hikari (calm, deadpan, salutes at the cap) and Nozomi (side ponytail, fang grin). Scripts in `scripts/pets/` draw every frame, and each pet has two looks that you switch under the Look menu:
 
 - Illustrated (`hikari`, `nozomi`): a smooth chibi drawing. `draw_twins_hd.py` paints each frame at 4x size, shrinks it to smooth the edges, and adds a sticker outline.
 - Pixel (`hikari-pixel`, `nozomi-pixel`): 48x52 pixel art, scaled 4x by `draw_twins.py` with sharp edges. Previews are in `docs/pets/*-pixel.gif`.
@@ -144,7 +146,7 @@ Both are Codex pet packs in the v2 format: `pets/<id>/pet.json` plus an 8x11 `sp
 
 ## DeepSeek-tan, Flandre and Remilia
 
-Three more pets come built in: DeepSeek-tan (a whale girl in a maid dress, a fan mascot of the DeepSeek model) and the Scarlet sisters from Touhou Project, Flandre and Remilia. Pick them under the 外表 menu.
+Three more pets come built in: DeepSeek-tan (a whale girl in a maid dress, a fan mascot of the DeepSeek model) and the Scarlet sisters from Touhou Project, Flandre and Remilia. Pick them under the Look menu.
 
 <p align="center"><img src="docs/guests.png" width="100%" alt="DeepSeek-tan, Flandre and Remilia idle, reading, typing, asking, cheering and thinking"></p>
 
@@ -161,7 +163,7 @@ python scripts/pets/import_sheet.py scripts/pets/sheets/flandre-main.jpg flandre
 
 ## Several pets and racing
 
-The 新增一隻寵物 menu item adds another pet to the desktop. Each pet has its own agent, workspace, look and save file. The 比賽 item sends the same task to every idle pet at once. The first to finish gets a trophy and 15 bonus XP, and the others sulk. To race different agents against each other, give each pet a different `agent` in the config.
+The "Add a pet" menu item adds another pet to the desktop. Each pet has its own agent, workspace, look and save file. The "Race" item sends the same task to every idle pet at once. The first to finish gets a trophy and 15 bonus XP, and the others sulk. To race different agents against each other, give each pet a different `agent` in the config.
 
 ## Life on the desktop
 
@@ -173,17 +175,17 @@ Like the classic [Shimeji](https://kilkakon.com/shimeji/), the pets move around 
 - Now and then they mumble to themselves. Noren, Caret, Kaji, DeepSeek-tan, Flandre, Remilia and Miku have their own lines.
 - While you type, they stay where they are and cheer you on once in a while. "Typing" means the system sees keyboard input while the mouse stays still for 3 seconds.
 
-They stay put while working, while holding a permission sign, while being dragged, and for a minute after you drop them. A mouse resting on a pet also keeps it from walking off. The 自由走動・互動 menu item turns all of this off. You can also set `"wander": false` in the config.
+They stay put while working, while holding a permission sign, while being dragged, and for a minute after you drop them. A mouse resting on a pet also keeps it from walking off. The "Wander and chat" menu item turns all of this off. You can also set `"wander": false` in the config.
 
 ### When you play a game
 
 On Windows the pets get out of the way while a full-screen game runs. They shrink to half size, line up in the bottom-right corner, stop walking and talking, and turn off read-aloud. When the game closes they go back to where they were. If a task is running, it keeps going, and a permission sign still shows up (just smaller).
 
-The app asks Windows every 3 seconds whether something full-screen owns the display (the same check Windows uses for its own do-not-disturb). Games in a borderless window don't count as full-screen, so you can also list them by process name in the config, for example `"gameProcesses": ["Genshin.exe"]`. The 玩遊戲時縮到角落 menu item, or `"gameMode": false`, turns this off. Full-screen videos and presentations also count as full-screen.
+The app asks Windows every 3 seconds whether something full-screen owns the display (the same check Windows uses for its own do-not-disturb). Games in a borderless window don't count as full-screen, so you can also list them by process name in the config, for example `"gameProcesses": ["Genshin.exe"]`. The "Shrink into a corner during games" menu item, or `"gameMode": false`, turns this off. Full-screen videos and presentations also count as full-screen.
 
 ## Looks (skins)
 
-The 外表 menu switches a pet's appearance. There are three kinds:
+The Look menu switches a pet's appearance. There are three kinds:
 
 1. Built-in looks: Noren, Caret and Kaji, Hikari and Nozomi, DeepSeek-tan, Flandre and Remilia, Hatsune Miku, plus the code-drawn chick in five colors (chick, snow, mint, sakura, night). The chicks come with hand-drawn props such as a book, keyboard and hammer.
 2. Your own pictures. Make a folder in `~/.acp-pet/skins/` with one image per pose. PNG, GIF (animated is fine), WebP and JPG all work. Only `idle` is required. Missing poses fall back to another pose:
@@ -210,7 +212,7 @@ There is also a VS Code version in `vscode/`. The pet lives in a panel called Ka
 What it reacts to:
 
 - Your own editing: it types along while you type, gets sick when new errors show up and cheers when they are all fixed, hammers while a task runs, and looks through its telescope while you debug.
-- Tasks for the agent: run "Kanban Musume: 餵任務給寵物" from the Command Palette, or double-click the pet. The agent works in the first folder you have open. Unlike the desktop app, this is your real project, so the permission sign matters: edits and commands still need your Allow in the panel.
+- Tasks for the agent: run "Kanban Musume: 餵任務給寵物 (Give the pet a task)" from the Command Palette, or double-click the pet. The agent works in the first folder you have open. Unlike the desktop app, this is your real project, so the permission sign matters: edits and commands still need your Allow in the panel.
 - Clicks: same as on the desktop (head pat, cheek poke). Right-click opens a small menu.
 
 It is not on the Marketplace. Install the `.vsix` from Releases (see [Quick start](#quick-start-vs-code)), or run it from this repo:
@@ -231,17 +233,19 @@ That opens a second VS Code window with the extension loaded. `npm run vscode:pa
 
 ### The character in the editor
 
-Like [doki-theme](https://github.com/doki-theme/doki-theme-vscode), the extension can also put the character right in the editor: she stands in the bottom-right corner over a faded background illustration. Run "Kanban Musume: 把角色放進編輯器" from the Command Palette and reload the window.
+Like [doki-theme](https://github.com/doki-theme/doki-theme-vscode), the extension can also put the character right in the editor: she stands in the bottom-right corner over a faded background illustration. Run "Kanban Musume: 把角色放進編輯器 (Put the character in the editor)" from the Command Palette and reload the window.
 
 - She breathes, types along while you type, and reacts when you click her (pat her head, poke her cheek; five clicks in a few seconds and she sulks).
 - She strolls back and forth along the bottom edge of the window. Drag her anywhere; she remembers the spot (dragged off the bottom edge, she stays put). Right-click her for the next character.
-- While she's in the editor, the sidebar panel is hidden, and when the agent asks for permission you get a VS Code notification with 准 / 不准 instead.
+- While she's in the editor, the sidebar panel is hidden, and when the agent asks for permission you get a VS Code notification with Allow (准) and Deny (不准) instead.
 - She falls asleep after 10 minutes without keyboard or mouse, and wakes up when you come back. Now and then she mumbles to herself.
 - Every few minutes (`acpPet.rotateMinutes`) the next character takes over, and the background changes with her.
 
 Only picture characters are used: the bundled DeepSeek-tan, Flandre, Remilia, Hikari, Nozomi (`hikari-art`, `nozomi-art`) and Hatsune Miku (`miku`), plus any picture folders you add to `~/.acp-pet/skins`. Each bundled character comes with a background in `pets/<id>/background.png`. To use your own, put `~/.acp-pet/backgrounds/<id>.png` (or `.webp`, `.jpg`); it wins over the bundled one. Use a cut-out with a transparent background, like doki-theme's; `python scripts/pets/cut_background.py art.jpg deepseek` removes a plain white backdrop (`--backdrop black` for black, `both` for both). For a full scene with no plain backdrop, use `--backdrop none --feather 0.15` so its edges fade out instead of ending in a box; if the figure runs off the bottom of the picture, add `--no-bottom` so pale skin there isn't taken for backdrop. `acpPet.editor.backgroundOpacity` sets how strongly the background shows (default 0.12, 0 hides it) and `acpPet.editor.height` sets her size.
 
-This works by changing one of VS Code's own files (`workbench.html`): it adds one script line and a folder of pictures next to it, and updates the file's checksum in `product.json` so VS Code doesn't report a corrupt install. After a VS Code update the change is gone; the extension notices and offers to put it back. To undo it, run "Kanban Musume: 把角色從編輯器移除" before uninstalling the extension.
+This works by changing one of VS Code's own files (`workbench.html`): it adds one script line and a folder of pictures next to it, and updates the file's checksum in `product.json` so VS Code doesn't report a corrupt install. After a VS Code update the change is gone; the extension notices and offers to put it back. To undo it, run "Kanban Musume: 把角色從編輯器移除 (Remove the character from the editor)" before uninstalling the extension.
+
+Messages and speech follow VS Code's display language: Chinese if it is Chinese, English otherwise. The 0.2.0 release is still in Chinese only; for now you get English by running the extension from this repo.
 
 The VS Code pet keeps its own save file, `~/.acp-pet/vscode-save.json`, so its level is separate from the desktop pets.
 
@@ -262,7 +266,7 @@ On first launch the app writes `~/.acp-pet/config.json`:
 ```json
 {
   "pets": [
-    { "id": "pet1", "name": "ノレン", "agent": "claude", "workspace": "C:\\Users\\you\\acp-pet-workspace", "skin": "noren" }
+    { "id": "pet1", "name": "Noren", "agent": "claude", "workspace": "C:\\Users\\you\\acp-pet-workspace", "skin": "noren" }
   ],
   "permissionTimeoutSec": 60,
   "scale": 1,
@@ -270,7 +274,8 @@ On first launch the app writes `~/.acp-pet/config.json`:
   "tts": false,
   "wander": true,
   "gameMode": true,
-  "gameProcesses": []
+  "gameProcesses": [],
+  "language": "auto"
 }
 ```
 
@@ -278,6 +283,7 @@ On first launch the app writes `~/.acp-pet/config.json`:
 - `workspace` is the folder the agent works in. Use a separate practice folder for each pet.
 - `scale` (0.75, 1, 1.25, 1.5 or 2), `alwaysOnTop`, `tts` (read the speech bubbles aloud), `wander` and `gameMode` can also be changed from the menu.
 - `gameProcesses` lists extra games to watch for, by process name (`Genshin.exe` or `genshin`). The list is read when the app starts.
+- `language` is `auto` (follow the system), `en` or `zh-TW`. It can also be changed from the menu.
 - An old v0.1 config (`{ "agent", "workspace" }`) is converted automatically.
 
 ## Safety
@@ -310,6 +316,7 @@ acpx runtime ─ AcpRuntimeEvent ─▶ AcpEventNormalizer ─ PetEvent ─▶ P
 | `src/core/controller.ts` | Wires one pet together, plus relay runs. No Electron code |
 | `src/core/race.ts` | Race referee |
 | `src/core/ambient.ts` | Decides who strolls, chats or says hi next |
+| `src/core/i18n.ts` | The two languages. Each text is written as `t("中文", "English")` where it is used |
 | `src/core/skins.ts` | Loads skins: recolors, picture folders, Codex pet packs (v1 and v2) |
 | `src/core/look.ts` | v2 look-around: mouse angle to one of 16 frames |
 | `src/core/game.ts` | Rules for "is a game running" and "is the user typing" |

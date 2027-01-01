@@ -3,12 +3,14 @@
 // reports clicks and permission answers to the extension.
 
 import type { PetSnapshot, PetState } from "../../../src/core/events.js";
+import { resolveLang, setLang, t } from "../../../src/core/i18n.js";
 import { lookCell, lookIndex } from "../../../src/core/look.js";
 import type { Skin } from "../../../src/core/skins.js";
 import { drawPet, LOGICAL_H, LOGICAL_W } from "../../../src/renderer/sprite.js";
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void };
 const vscode = acquireVsCodeApi();
+setLang(resolveLang("auto", document.documentElement.lang)); // view.ts puts it there
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const art = $("art");
@@ -82,8 +84,8 @@ function cycle(durations: number[], t: number) {
   return f;
 }
 
-function frame(t: number) {
-  if (snap && skin?.type === "pixel") drawPet(ctx, snap.state, snap.needs.level, t, skin.palette);
+function frame(now: number) {
+  if (snap && skin?.type === "pixel") drawPet(ctx, snap.state, snap.needs.level, now, skin.palette);
   if (snap && skin?.type === "atlas" && atlasImg?.complete) {
     const { cellWidth: w, cellHeight: h } = skin;
     let row: number;
@@ -92,14 +94,14 @@ function frame(t: number) {
     else {
       const r = skin.rows[snap.state];
       row = r.row;
-      col = cycle(r.durations, t);
+      col = cycle(r.durations, now);
     }
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(atlasImg, col * w, row * h, w, h, 0, 0, w, h);
   }
   if (snap?.permission) {
     const left = Math.max(0, Math.ceil((snap.permission.deadline - Date.now()) / 1000));
-    $("sign-timer").textContent = `${left}s 後自動拒絕`;
+    $("sign-timer").textContent = t(`${left}s 後自動拒絕`, `auto-deny in ${left}s`);
   }
   requestAnimationFrame(frame);
 }
@@ -135,7 +137,10 @@ function applySnapshot(s: PetSnapshot) {
   progress.textContent = s.progress ? `🏃 ${s.progress.step}/${s.progress.total}` : "";
   progress.classList.toggle("hidden", !s.progress);
   const n = s.needs;
-  status.textContent = `${skin?.name ?? ""}・Lv.${n.level}・完成 ${n.tasksDone} 個任務${s.busy ? "・工作中" : ""}`;
+  status.textContent = t(
+    `${skin?.name ?? ""}・Lv.${n.level}・完成 ${n.tasksDone} 個任務${s.busy ? "・工作中" : ""}`,
+    `${skin?.name ?? ""} · Lv.${n.level} · tasks done ${n.tasksDone}${s.busy ? " · working" : ""}`,
+  );
 }
 
 window.addEventListener("message", (e: MessageEvent) => {

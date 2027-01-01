@@ -11,6 +11,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
 import type { PetState } from "./events.js";
+import { t } from "./i18n.js";
 
 export type AtlasRow = { row: number; durations: number[] };
 
@@ -46,12 +47,12 @@ export type SkinInfo = { id: string; name: string; type: Skin["type"] };
 export const DEFAULT_SKIN = "chick";
 
 /** Recolors of the built-in chick (keys are sprite.ts palette letters). */
-export const PIXEL_SKINS: Record<string, { name: string; palette: Record<string, string> }> = {
-  chick: { name: "小黃雞", palette: {} },
-  snow: { name: "雪白鴨", palette: { Y: "#f4f6fb", W: "#ffffff", O: "#4a5568", B: "#ffb02e", F: "#ffb02e" } },
-  mint: { name: "薄荷史萊姆", palette: { Y: "#7ee0b5", W: "#c8f7e1", O: "#1f5c47", B: "#ff8fab", F: "#3aa17e" } },
-  sakura: { name: "櫻花雞", palette: { Y: "#ffb3c7", W: "#ffe0ea", O: "#7a2e45", B: "#ff7a45", F: "#ff7a45" } },
-  night: { name: "夜貓", palette: { Y: "#5b5f97", W: "#8d91c7", O: "#1b1d3a", B: "#ffd23c", F: "#ffd23c", K: "#ffe066" } },
+export const PIXEL_SKINS: Record<string, { name: string; nameEn: string; palette: Record<string, string> }> = {
+  chick: { name: "小黃雞", nameEn: "Chick", palette: {} },
+  snow: { name: "雪白鴨", nameEn: "Snow duck", palette: { Y: "#f4f6fb", W: "#ffffff", O: "#4a5568", B: "#ffb02e", F: "#ffb02e" } },
+  mint: { name: "薄荷史萊姆", nameEn: "Mint slime", palette: { Y: "#7ee0b5", W: "#c8f7e1", O: "#1f5c47", B: "#ff8fab", F: "#3aa17e" } },
+  sakura: { name: "櫻花雞", nameEn: "Sakura chick", palette: { Y: "#ffb3c7", W: "#ffe0ea", O: "#7a2e45", B: "#ff7a45", F: "#ff7a45" } },
+  night: { name: "夜貓", nameEn: "Night cat", palette: { Y: "#5b5f97", W: "#8d91c7", O: "#1b1d3a", B: "#ffd23c", F: "#ffd23c", K: "#ffe066" } },
 };
 
 export const POSES: readonly PetState[] = [
@@ -158,6 +159,10 @@ function ownRows(raw: unknown): Partial<Record<PetState, AtlasRow>> {
   return own;
 }
 
+/** The first usable name, English first when the app is in English ("nameEn" in skin.json). */
+export const skinName = (id: string, name: unknown, nameEn: unknown): string =>
+  [t(null, nameEn), name].find((n): n is string => typeof n === "string") ?? id;
+
 /** Loads one folder skin. Throws with a readable message if it's unusable. */
 export async function loadFolderSkin(dir: string, id: string): Promise<Skin> {
   const pet = await readJson(join(dir, "pet.json"));
@@ -167,7 +172,7 @@ export async function loadFolderSkin(dir: string, id: string): Promise<Skin> {
     return {
       type: "atlas",
       id,
-      name: typeof pet.displayName === "string" ? pet.displayName : id,
+      name: skinName(id, pet.displayName, extra?.nameEn),
       sheet: await dataUrl(insideDir(dir, pet.spritesheetPath)),
       cellWidth: CODEX_ATLAS.cellWidth,
       cellHeight: CODEX_ATLAS.cellHeight,
@@ -202,7 +207,7 @@ export async function loadFolderSkin(dir: string, id: string): Promise<Skin> {
   return {
     type: "images",
     id,
-    name: typeof meta.name === "string" ? meta.name : id,
+    name: skinName(id, meta.name, meta.nameEn),
     frames,
     pixelated: meta.pixelated === true,
     generic,
@@ -217,7 +222,7 @@ const asList = (dirs: string | string[]) => (Array.isArray(dirs) ? dirs : [dirs]
  * folder with a given id wins.
  */
 export async function listSkins(dirs: string | string[]): Promise<SkinInfo[]> {
-  const list: SkinInfo[] = Object.entries(PIXEL_SKINS).map(([id, s]) => ({ id, name: s.name, type: "pixel" }));
+  const list: SkinInfo[] = Object.entries(PIXEL_SKINS).map(([id, s]) => ({ id, name: t(s.name, s.nameEn), type: "pixel" }));
   for (const skinsDir of asList(dirs)) await listDir(skinsDir, list);
   return list;
 }
@@ -233,14 +238,14 @@ async function listDir(skinsDir: string, list: SkinInfo[]): Promise<void> {
     if (PIXEL_SKINS[id] || list.some((s) => s.id === id)) continue;
     const dir = join(skinsDir, id);
     const pet = await readJson(join(dir, "pet.json"));
+    const meta = await readJson(join(dir, "skin.json"));
     if (pet && typeof pet.spritesheetPath === "string") {
-      list.push({ id, name: typeof pet.displayName === "string" ? pet.displayName : id, type: "atlas" });
+      list.push({ id, name: skinName(id, pet.displayName, meta?.nameEn), type: "atlas" });
       continue;
     }
     const files = await readdir(dir).catch(() => [] as string[]);
     if (files.some((f) => /^idle\.(png|gif|webp|jpe?g)$/i.test(f))) {
-      const meta = await readJson(join(dir, "skin.json"));
-      list.push({ id, name: typeof meta?.name === "string" ? meta.name : id, type: "images" });
+      list.push({ id, name: skinName(id, meta?.name, meta?.nameEn), type: "images" });
     }
   }
 }
@@ -248,7 +253,7 @@ async function listDir(skinsDir: string, list: SkinInfo[]): Promise<void> {
 /** Never throws: an unknown or broken skin falls back to the default chick. */
 export async function loadSkin(dirs: string | string[], id: string, onError?: (msg: string) => void): Promise<Skin> {
   const pixel = PIXEL_SKINS[id];
-  if (pixel) return { type: "pixel", id, name: pixel.name, palette: pixel.palette };
+  if (pixel) return { type: "pixel", id, name: t(pixel.name, pixel.nameEn), palette: pixel.palette };
   try {
     const candidates = asList(dirs).map((d) => insideDir(d, id));
     const found = [];
@@ -258,6 +263,6 @@ export async function loadSkin(dirs: string | string[], id: string, onError?: (m
   } catch (err) {
     onError?.(`skin "${id}" failed to load: ${err instanceof Error ? err.message : err}`);
     const chick = PIXEL_SKINS[DEFAULT_SKIN]!;
-    return { type: "pixel", id: DEFAULT_SKIN, name: chick.name, palette: chick.palette };
+    return { type: "pixel", id: DEFAULT_SKIN, name: t(chick.name, chick.nameEn), palette: chick.palette };
   }
 }

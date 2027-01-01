@@ -1,4 +1,5 @@
 import type { DiaryEntry, PetSnapshot, PetState } from "../core/events.js";
+import { setLang, t } from "../core/i18n.js";
 import { lookCell } from "../core/look.js";
 import type { Skin } from "../core/skins.js";
 import type { InputMode, PetApi, PetSettings } from "../main/preload.js";
@@ -27,8 +28,8 @@ const diary = $("diary");
 const ctx = canvas.getContext("2d")!;
 
 let snap: PetSnapshot | null = null;
-let skin: Skin = { type: "pixel", id: "chick", name: "小黃雞", palette: {} };
-let settings: PetSettings = { tts: false, voice: 0, name: "", volume: 1 };
+let skin: Skin = { type: "pixel", id: "chick", name: "", palette: {} };
+let settings: PetSettings = { tts: false, voice: 0, name: "", volume: 1, lang: "zh-TW" };
 let atlasImg: HTMLImageElement | null = null;
 /** Strolling: -1 left, 1 right, 0 standing. Picture skins flip to face where they go. */
 let walkDir = 0;
@@ -148,26 +149,45 @@ function drawAtlas(t: number) {
   ctx.drawImage(atlasImg, frame * w, row * h, w, h, 0, 0, w, h);
 }
 
-function frame(t: number) {
+function frame(now: number) {
   if (snap) {
-    if (skin.type === "pixel") drawPet(ctx, snap.state, snap.needs.level, t, skin.palette);
-    else if (skin.type === "atlas") drawAtlas(t);
+    if (skin.type === "pixel") drawPet(ctx, snap.state, snap.needs.level, now, skin.palette);
+    else if (skin.type === "atlas") drawAtlas(now);
   }
   if (snap?.permission) {
     const left = Math.max(0, Math.ceil((snap.permission.deadline - Date.now()) / 1000));
-    $("sign-timer").textContent = snap.permission.inTerminal ? "終端機也能回答" : `${left}s 後自動拒絕`;
+    $("sign-timer").textContent = snap.permission.inTerminal ? t("終端機也能回答", "or in terminal") : t(`${left}s 後自動拒絕`, `auto-deny in ${left}s`);
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// ---- speech (TTS) ---------------------------------------------------------
+// ---- settings & fixed texts -----------------------------------------------
+
+/** Everything that index.html leaves blank; runs again when the language changes. */
+function applyTexts() {
+  document.documentElement.lang = settings.lang;
+  sign.querySelector(".sign-title")!.textContent = t("牠想做這件事,可以嗎?", "I'd like to do this. Okay?");
+  $("sign-more").textContent = t("內容比較長,往下捲看完再決定", "There's more: scroll down before you decide");
+  $("allow").textContent = t("准", "Allow");
+  $("reject").textContent = t("不准", "Deny");
+  $("diary-title").textContent = t("寵物日記", "Diary");
+  const label = (meter: string, text: string) => void ($(meter).previousElementSibling!.textContent = text);
+  label("energy", t("體力", "Energy"));
+  label("mood", t("心情", "Mood"));
+  label("boredom", t("無聊", "Boredom"));
+  if (snap) renderCounts(snap);
+}
 
 api.onSettings((s) => {
   settings = s;
+  setLang(s.lang);
+  applyTexts();
   $("name-tag").textContent = s.name;
   if (!s.tts) speechSynthesis.cancel();
 });
+
+// ---- speech (TTS) ---------------------------------------------------------
 
 function speak(line: string) {
   if (!settings.tts) return;
@@ -176,8 +196,9 @@ function speak(line: string) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const voices = speechSynthesis.getVoices();
-  u.voice = voices.find((v) => /zh[-_]TW/i.test(v.lang)) ?? voices.find((v) => /^zh/i.test(v.lang)) ?? null;
-  u.lang = u.voice?.lang ?? "zh-TW";
+  const [exact, close, fallback] = t([/^zh[-_]TW/i, /^zh/i, "zh-TW"] as const, [/^en[-_]US/i, /^en/i, "en-US"] as const);
+  u.voice = voices.find((v) => exact.test(v.lang)) ?? voices.find((v) => close.test(v.lang)) ?? null;
+  u.lang = u.voice?.lang ?? fallback;
   // Each pet gets its own pitch so a race doesn't sound like one voice.
   u.pitch = Math.min(2, 1.1 + settings.voice * 0.3);
   u.rate = 1.1;
@@ -192,6 +213,17 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 /** `foo` in a line becomes <code>foo</code>; everything else is escaped. */
 const richLine = (s: string) => escapeHtml(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+/** The texts with numbers in them: relay badge and the first line of the stats. */
+function renderCounts(s: PetSnapshot) {
+  const p = s.progress;
+  progress.textContent = p ? t(`🏃 第 ${p.step}/${p.total} 棒`, `🏃 Leg ${p.step}/${p.total}`) : "";
+  const n = s.needs;
+  $("lv").textContent = t(
+    `Lv.${n.level}・完成 ${n.tasksDone} 個任務・連勝 ${n.streak}`,
+    `Lv.${n.level} · tasks done ${n.tasksDone} · streak ${n.streak}`,
+  );
+}
 
 let bubbleTimer: ReturnType<typeof setTimeout> | undefined;
 let lastLine: string | null = null;
@@ -230,11 +262,10 @@ api.onSnapshot((s) => {
     sign.classList.add("hidden");
   }
 
-  progress.textContent = s.progress ? `🏃 第 ${s.progress.step}/${s.progress.total} 棒` : "";
+  renderCounts(s);
   progress.classList.toggle("hidden", !s.progress);
 
   const n = s.needs;
-  $("lv").textContent = `Lv.${n.level}・完成 ${n.tasksDone} 個任務・連勝 ${n.streak}`;
   ($("energy") as HTMLMeterElement).value = n.energy;
   ($("mood") as HTMLMeterElement).value = n.mood;
   ($("boredom") as HTMLMeterElement).value = n.boredom;
@@ -260,7 +291,10 @@ $("reject").addEventListener("click", () => sign.dataset.id && api.answer(sign.d
 let inputMode: InputMode = "feed";
 function openFeed(mode: InputMode = "feed") {
   inputMode = mode;
-  feedInput.placeholder = mode === "race" ? "比賽題目:同一個任務丟給全部寵物…" : "餵牠一個任務… (/demo 試演、/flow a >> b 接力)";
+  feedInput.placeholder = 
+    mode === "race"
+      ? t("比賽題目:同一個任務丟給全部寵物…", "Race: the task every pet gets…")
+      : t("餵牠一個任務… (/demo 試演、/flow a >> b 接力)", "Give me a task (or /demo, /flow a >> b)");
   feed.classList.remove("hidden");
   feedInput.focus();
   updateClickThrough(true);
@@ -292,7 +326,7 @@ api.onShowDiary((entries: DiaryEntry[]) => {
             li.textContent = `${outcomeIcon[d.outcome]} ${new Date(d.at).toLocaleString()}  ${d.prompt}`;
             return li;
           })
-      : [Object.assign(document.createElement("li"), { textContent: "還沒做過任務,餵牠一個吧!" })]),
+      : [Object.assign(document.createElement("li"), { textContent: t("還沒做過任務,餵牠一個吧!", "No tasks yet. Give me one!") })]),
   );
   diary.classList.remove("hidden");
   updateClickThrough(true);
