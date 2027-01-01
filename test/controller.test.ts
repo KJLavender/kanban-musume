@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PetController, type RunnerFactory } from "../src/core/controller.js";
-import type { PetSnapshot } from "../src/core/events.js";
+import type { PetEvent, PetSnapshot } from "../src/core/events.js";
+import { runScript } from "../src/core/fake-source.js";
 import { emptySave, loadSave } from "../src/core/store.js";
 
 const tmp = () => mkdtemp(join(tmpdir(), "acp-pet-test-"));
@@ -119,6 +120,26 @@ describe("PetController", () => {
     expect(poses.at(-1)).toBe("sulking");
     expect(c.diary.at(-1)?.outcome).toBe("cancelled");
   });
+});
+
+it("a script cancelled while it waits doesn't ask anything afterwards", async () => {
+  const cancel = new AbortController();
+  const asked: string[] = [];
+  const events: PetEvent[] = [];
+  await runScript(
+    [
+      { at: 0, event: { type: "turn_start", prompt: "x" } },
+      { at: 100, permission: { kind: "execute", title: "npm test" } },
+    ],
+    {
+      emit: (ev) => events.push(ev),
+      ask: async (p) => (asked.push(p.title), "allow"),
+      sleep: async () => cancel.abort(),
+      signal: cancel.signal,
+    },
+  );
+  expect(asked).toEqual([]);
+  expect(events.at(-1)).toEqual({ type: "turn_end", outcome: "cancelled" });
 });
 
 describe("store", () => {

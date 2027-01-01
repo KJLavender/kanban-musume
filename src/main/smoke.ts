@@ -242,7 +242,10 @@ async function scenarioScale(pet: PetWindow) {
   const [w, h] = pet.win.getSize();
   const zoom = pet.win.webContents.getZoomFactor();
   await shot(pet, "scale-150");
-  check("scale: window and content grow to 150%", w === WIN_W * 1.5 && h === WIN_H * 1.5 && zoom === 1.5, `${w}×${h} zoom ${zoom}`);
+  // macOS doesn't let a window be taller than the screen.
+  const room = process.platform === "darwin" ? screen.getDisplayMatching(pet.win.getBounds()).workArea.height : Infinity;
+  const tall = Math.min(WIN_H * 1.5, room);
+  check("scale: window and content grow to 150%", w === WIN_W * 1.5 && h === tall && zoom === 1.5, `${w}×${h} (room for ${room}) zoom ${zoom}`);
   await updateSettings({ scale: 1 });
   await updateSettings({ alwaysOnTop: false });
   check("always-on-top can be turned off", !pet.win.isAlwaysOnTop());
